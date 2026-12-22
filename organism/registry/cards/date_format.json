@@ -1,0 +1,20 @@
+{
+  "name": "date_format",
+  "description": "Translates date strings into the Krishna calendar format by rearranging digits and adjusting month names.",
+  "example_queries": [
+    "Convert 2020-01-15 to the Krishna calendar format",
+    "Convert 2018-07-24 to the Krishna calendar format",
+    "Convert 2000-12-25 to the Krishna calendar format"
+  ],
+  "io_format": "input: plain text instruction; output: transformed string only",
+  "checkpoint": "runs/organs/date_format/best.pt",
+  "seed_accuracy": 1.0,
+  "val_accuracy": 0.9,
+  "confidence_calibration": {
+    "a": 0.09532733261585236,
+    "b": 1.9934474229812622
+  },
+  "created_at": "2026-07-20T11:02:11.003069+00:00",
+  "n_train": 90,
+  "amplify_survival_rate": 0.8849557522123894
+}

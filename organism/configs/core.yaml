@@ -1,0 +1,133 @@
+# Frozen core model (core-managed organ lifecycle).
+#
+# FrozenCore() with no explicit model_name loads THIS config. Override per process
+# with the env var ORGANISM_CORE_MODEL (a key of known_cores below).
+#
+# The default is the 7B in fp16, sharded over every visible GPU (device_map auto):
+# the only setting the 7B has actually been run in (Episode 77, Kaggle T4x2). The 7B
+# in fp32 needs ~31 GB of VRAM. The 1.5B entry is the original production core
+# (fp32, single device); the test suite pins it explicitly.
+default: qwen2.5-7b
+
+known_cores:
+  qwen2.5-7b:
+    model_name: Qwen/Qwen2.5-7B-Instruct
+    dtype: float16
+    device_map: auto          # used by the hf backend only
+    # vLLM (tensor parallel over every visible GPU). Probe on Kaggle T4x2, vLLM 0.31.0,
+    # torch 2.13 cu130 (FINDINGS Ep79): load 306 s, 8-token greedy call 1.0 s, single
+    # stream 26.9 tok/s, 32 concurrent 440 tok/s. Override with ORGANISM_CORE_BACKEND=hf.
+    backend: vllm
+    parallel_batches: 32      # direct-mode amplify() generation batches per wave
+    gpu_memory_utilization: 0.88  # Ep79 launch 1 at 0.80 had KV room for ~27 of 32 requests; ~1.7 GB per T4 left for organ training
+    # sha256 of each safetensors file, recorded in Episode 77
+    # (docs/analysis/phase3-remediation-experiments/routing_ep77_7b_log.json).
+    safetensors_sha256:
+      model-00001-of-00004.safetensors: a1333e6293854747c481288ea83b348226af178dd565c49b6f9495ba1966aba7
+      model-00002-of-00004.safetensors: f5d25a2772cb825164a2a2c0fb6d51a87e282abf21e4dd75bc5cfb3cd0ea6185
+      model-00003-of-00004.safetensors: 8efdec4c1bc12317ae1a38dc42b595ce777738a64deea3fcb8a0a91381bcdfd5
+      model-00004-of-00004.safetensors: 1a72d403cdf0c1ec3cb7f289f17b394a01e64394c2e9b3c0f94dbce3faf879bd
+  # Ep105 arm B only (the user, 2026-12-09: "7B and stronger core"; changing the [LOCKED] core approved for that arm).
+  # 4-bit AWQ (a confound against the 7B's fp16). The 32B AWQ was not usable on T4x2 at a 16,384-token context
+  # (dev phase 2026-12-04: 0.37 GiB left for the KV cache). Hashes from the HF metadata of revision
+  # 539535859b135b0244c91f3e59816150c8056698.
+  qwen2.5-14b-awq:
+    model_name: Qwen/Qwen2.5-14B-Instruct-AWQ
+    dtype: float16
+    device_map: auto
+    backend: vllm
+    parallel_batches: 24
+    gpu_memory_utilization: 0.75
+    max_model_len: 16384
+    safetensors_sha256:
+      model-00001-of-00003.safetensors: 4e874dc3b1febb5b22fe74a8793066ae430d90cdbc51765d0a4eb44a82a1fbbd
+      model-00002-of-00003.safetensors: b3b25da74cc854cdc726956f8152f1dda8519c7bb7d4724ac12c1312463e61c8
+      model-00003-of-00003.safetensors: 25b97bf28033ed4560387293ce76bd3dc55a22882fea005a10c137b6478dae85
+  # Comparison only (2026-12-12, the user: compare a newer 7B-class core). NOT the frozen core: default stays the 7B until
+  # the user decides. Apache-2.0, not gated. Weights ship as bfloat16; a T4 runs them in float16. Image input is switched
+  # off (the core interface is text only) and thinking is off (the interface reads short replies). No generation_config.json
+  # in the repository, so sampled calls use vLLM's defaults (the 7B's file sets top_p 0.8, top_k 20, repetition 1.05).
+  # Hashes from the HF metadata of revision c202236235762e1c871ad0ccb60c8ee5ba337b9a.
+  qwen3.5-9b:
+    model_name: Qwen/Qwen3.5-9B
+    dtype: float16
+    device_map: auto
+    backend: vllm
+    parallel_batches: 24
+    gpu_memory_utilization: 0.80
+    max_model_len: 16384
+    chat_template_kwargs:
+      enable_thinking: false
+    llm_kwargs:
+      language_model_only: true
+      # UNTESTED: its first load failed (2026-12-12): vLLM's default 256 sequences exceeded the 170 Mamba cache blocks
+      # that fit beside the weights on a T4.
+      max_num_seqs: 128
+    safetensors_sha256:
+      model.safetensors-00001-of-00004.safetensors: db6f444b43d318c92f360a13a25561a6a65b10c0631b8ed305a426dbaa6c380e
+      model.safetensors-00002-of-00004.safetensors: 31c7d7e2dd5d207840b31cc59083c8f4c4718959149e0358c0364052bb9a0330
+      model.safetensors-00003-of-00004.safetensors: 7ec36ba3a4176a44c3c0876ad80c56a2f70c84bf008d82e9501df642f17dadec
+      model.safetensors-00004-of-00004.safetensors: b62b0c4cd7e44edee103ee8f4fe225f246d5e768e07bfd5f25b63a8aa1fdd0c6
+  # Stand-in for the comparison if Qwen3.5-9B (hybrid attention) does not load on a T4. Revision
+  # b968826d9c46dd6066d109eabc6255188de91218.
+  qwen3-8b:
+    model_name: Qwen/Qwen3-8B
+    dtype: float16
+    device_map: auto
+    backend: vllm
+    parallel_batches: 24
+    gpu_memory_utilization: 0.85
+    max_model_len: 16384
+    chat_template_kwargs:
+      enable_thinking: false
+    safetensors_sha256:
+      model-00001-of-00005.safetensors: 31d6a825ae35f11fb85b195b4c42c146c051e446433125a215336abdf95cbf5f
+      model-00002-of-00005.safetensors: 5991236cea6fe21f3d43cab0f0e84448734fbbe0789816202989f2ddc9d18282
+      model-00003-of-00005.safetensors: c5185c4794be2d8a9784d5753c9922db38df478ce11f9ed0b415b7304d896836
+      model-00004-of-00005.safetensors: b5ee7de71fbf17db3d5704e0c8f2bc7d005ca9e1d7ca2aeb19827b0cfcaa917a
+      model-00005-of-00005.safetensors: 20c2d6366ab85c90786ccdd829cd2b9e7d30ef3b2ebbb998280e7e4014b542ff
+  qwen2.5-1.5b:
+    model_name: Qwen/Qwen2.5-1.5B-Instruct
+    dtype: float32
+    device_map: null
+    safetensors_sha256:
+      model.safetensors: dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee
+  # Hosted core (Episode 81): no local weights; "frozen" = pinned tag + digest + modified_at,
+  # checked at load, before/after every cell and at the end. Chosen over glm-5.3 because
+  # glm-5.3 reasons in its visible output even with think:false, so 0/12 probe answers to the
+  # real decision prompts were a single letter at the 4-token interface (FINDINGS Ep81 Step 0).
+  kimi-k3:
+    model_name: kimi-k3
+    dtype: float16            # unused (no local model)
+    backend: ollama_cloud
+    parallel_batches: 8
+    ollama_digest: d189309738f0
+    ollama_modified_at: "2026-07-27T08:00:00-07:00"
+  # Hosted core via the public AI router (OpenAI schema). Non-reasoning 70B so the 4-token
+  # one-letter interface works (nemotron spends ~166 hidden reasoning tokens per answer and
+  # returns empty content at max_tokens=4). No digest: "frozen" = alias listed + one echoed id
+  # + probe (see openai_compat_core).
+  router-llama-3-3-70b:
+    model_name: router-llama-3-3-70b
+    dtype: float16            # unused (no local model)
+    backend: openai_compat
+    parallel_batches: 8
+    base_url: https://air.example.invalid/v1
+  # Hosted hidden-reasoning core via the same router. Reasoning tokens count against max_tokens, so
+  # the 4-token decision interface needs an allowance (166 reasoning tokens for a trivial prompt).
+  router-nemotron:
+    model_name: nemotron
+    dtype: float16            # unused (no local model)
+    backend: openai_compat
+    parallel_batches: 8
+    base_url: https://air.example.invalid/v1
+    reasoning_allowance: 4096
+  # Ep108 only (the user, 2026-12-13, "Yes, run it": all ten company tasks on Qwen3 235B through OpenRouter, capped at
+  # $3.50). Replaces the [LOCKED] 7B for
+  # this work (paper and demo). Called directly. "Frozen" = model id + base URL + one echoed model id.
+  openrouter-qwen3-235b:
+    model_name: qwen/qwen3-235b-a22b-2507
+    dtype: float16            # unused (no local model)
+    backend: openai_compat
+    parallel_batches: 32
+    base_url: https://openrouter.ai/api/v1

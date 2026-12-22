@@ -1,0 +1,15 @@
+# Identical to organism/configs/training.yaml except seed: 1 instead of
+# seed: 0. Exists solely so AGENT_SCOPE_TRAIN_CONFIG can point a one-off
+# diagnostic run at a different torch.manual_seed() without touching the
+# default config every other caller gets -- see agent_scope_acquire_remote.py.
+# Not meant to become a new default; delete once the variance check it
+# supports is done.
+batch_size: 64
+lr: 1.0e-3
+weight_decay: 0.01
+max_epochs: 150
+early_stop_patience: 20   # evals without val-loss improvement
+val_fraction: 0.10        # held out from amplified data (never includes user seeds)
+eval_every_n_steps: 50
+grad_clip: 1.0
+seed: 1

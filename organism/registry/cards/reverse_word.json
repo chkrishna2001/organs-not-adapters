@@ -1,0 +1,20 @@
+{
+  "name": "reverse_word",
+  "description": "Reverses the letters within each word of the input text.",
+  "example_queries": [
+    "Reverse the letters in 'atmm'",
+    "Reverse the letters in 'qpap'",
+    "Reverse the letters in 'yvpdaeq'"
+  ],
+  "io_format": "input: plain text instruction; output: reversed string only",
+  "checkpoint": "runs/organs/reverse_word/best.pt",
+  "seed_accuracy": 1.0,
+  "val_accuracy": 1.0,
+  "confidence_calibration": {
+    "a": -0.0007128583965823054,
+    "b": 3.359276056289673
+  },
+  "created_at": "2026-07-18T16:06:02.102521+00:00",
+  "n_train": 3000,
+  "amplify_survival_rate": 0.0
+}

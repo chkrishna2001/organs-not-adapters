@@ -1,0 +1,18 @@
+# Organ training hyperparameters (organs/trainer.py)
+#
+# lr/max_epochs/early_stop_patience were retuned during Phase 1: the spec's
+# original suggestion (lr=3e-3, max_epochs=30, patience=5) plateaued at 14%
+# exact match on ROT13 (val loss stuck ~0.4, still improving when max_epochs
+# cut it off). lr=1e-3 with a much longer patience/epoch budget let training
+# actually converge (val loss ~0.015, 97.2% exact match). See
+# feedback_organ_training_design in project memory / git history for the full
+# investigation.
+batch_size: 64
+lr: 1.0e-3
+weight_decay: 0.01
+max_epochs: 150
+early_stop_patience: 20   # evals without val-loss improvement
+val_fraction: 0.10        # held out from amplified data (never includes user seeds)
+eval_every_n_steps: 50
+grad_clip: 1.0
+seed: 0

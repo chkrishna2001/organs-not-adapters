@@ -1,0 +1,8 @@
+# ~5M param TinyLM (actual: 4,802,304 params, see tests/test_model.py)
+d_model: 256
+n_layers: 6
+n_heads: 8
+d_ff: 1024
+context_len: 256
+vocab_size: 260  # 256 bytes + BOS/EOS/SEP/PAD
+tie_embeddings: true

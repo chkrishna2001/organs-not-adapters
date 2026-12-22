@@ -1,0 +1,15 @@
+# Identical to organism/configs/training.yaml except seed: 6 instead of
+# seed: 0. Part of extending the seed 0-4 training-variance distribution
+# check to seed 0-8 -- tightening the confidence interval on the orig-15
+# subset's modest, still-inconclusive dip found in the seed 0-4 sweep. See
+# feedback_agent_scope_data_cleanup_ceiling project memory for the full
+# investigation. Not meant to become a new default.
+batch_size: 64
+lr: 1.0e-3
+weight_decay: 0.01
+max_epochs: 150
+early_stop_patience: 20   # evals without val-loss improvement
+val_fraction: 0.10        # held out from amplified data (never includes user seeds)
+eval_every_n_steps: 50
+grad_clip: 1.0
+seed: 6

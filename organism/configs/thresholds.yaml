@@ -1,0 +1,13 @@
+# Gating / routing thresholds used by loop/orchestrator.py and organs/trainer.py
+seed_accuracy_threshold: 0.9    # organ registration gate: exact-match on held-out user seeds
+val_accuracy_threshold: 0.8     # organ registration gate: exact-match on held-out val split
+confidence_threshold: 0.5       # theta_conf: organ.confidence() floor to accept an answer
+extend_vs_spawn_similarity: 0.85  # cosine similarity above which we propose extending an existing organ
+amplify_n_target: 3000           # target surviving amplified pairs per skill
+amplify_batch_size: 20           # pairs generated per amplify() prompt
+
+# Two-stage routing (ORGANISM-SPEC.md section 6)
+route_top_k_small: null          # use all cards when registry has <= route_top_k_threshold organs
+route_top_k_threshold: 10        # above this many organs, shortlist to route_top_k
+route_top_k: 5                   # shortlist size once registry exceeds route_top_k_threshold organs
+route_sim_floor: 0.25            # below this best cosine similarity, skip the core -> UNKNOWN
