@@ -1,4 +1,4 @@
-"""vLLM backend for the frozen core (core-managed lifecycle task; user-approved).
+"""vLLM backend for the frozen core (core-managed lifecycle task).
 
 Same FrozenCore interface and prompts; only the generation engine changes:
   * generate_many() runs many prompts as one vLLM batch (tensor parallel over every

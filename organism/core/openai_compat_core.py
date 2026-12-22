@@ -1,4 +1,4 @@
-"""OpenAI-compatible hosted backend for the frozen core (Episode 83 baseline; user-approved).
+"""OpenAI-compatible hosted backend for the frozen core (Episode 83 baseline).
 
 Same FrozenCore interface and prompts as OllamaCloudCore; only the wire format differs: each
 prompt is one `POST {base_url}/chat/completions` (OpenAI schema) to a router/gateway model alias.

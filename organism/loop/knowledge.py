@@ -1,5 +1,4 @@
-"""General knowledge shown at the decision point (Ep115; the user, 2026-12-15: "add better instructions or proper guide for
-core"). In Ep107 a guide existed as a lookup and the core never read it at recipe proposals or settings rows, so here the
+"""General knowledge shown at the decision point (Ep115). In Ep107 a guide existed as a lookup and the core never read it at recipe proposals or settings rows, so here the
 text is simply part of the prompt of the decisions it concerns.
 
 It states how things work, as facts and as what past runs of this system observed. It never says what to choose, and it is

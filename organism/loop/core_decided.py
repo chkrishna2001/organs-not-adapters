@@ -36,7 +36,7 @@ from organism.organs.trainer import TrainConfig, generate_answer, seed_everythin
 
 MAX_ROUNDS = 6                  # runaway guard only
 HARD_MAX_EPOCHS = 150
-# The user, 2026-12-11 ("Yes, remove it"): a full training runs the core's own planned epochs, with no stop question and
+# Since 2026-12-11 a full training runs the core's own planned epochs, with no stop question and
 # no patience stop, and keeps the weights at the lowest validation loss. Only the time limit can end it earlier. Passed to
 # train(): a supervisor that is never asked switches the patience stop off, and the learning rate's cosine reaches zero
 # at HARD_MAX_EPOCHS, as in a trial of the experiment loop.

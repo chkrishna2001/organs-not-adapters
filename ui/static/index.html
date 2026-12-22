@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORGANISM demo</title>
+<style>
+:root {
+  --bg: #f6f6f3; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e2e2dc;
+  --accent: #2f5bd3; --yes: #1f8a4c; --yes-bg: #e3f4ea; --no: #b4372f; --no-bg: #f9e4e2;
+  --warn: #9a6a00; --warn-bg: #fbf0d4; --user: #eef2fd; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151514; --panel: #1f1f1d; --ink: #ececea; --muted: #9a9a94; --line: #33332f;
+    --accent: #7d9bff; --yes: #5fd08f; --yes-bg: #183526; --no: #ff8a80; --no-bg: #3a1f1d;
+    --warn: #f0c35a; --warn-bg: #3a3018; --user: #222a40; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0; letter-spacing: .04em; }
+header .sub { color: var(--muted); font-size: 12px; }
+header .spacer { flex: 1; }
+button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--no); }
+button:disabled { opacity: .5; cursor: default; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.dot.ok { background: var(--yes); } .dot.busy { background: var(--warn); } .dot.down { background: var(--no); }
+main { display: grid; grid-template-columns: 290px minmax(0, 1fr) 360px; gap: 12px; padding: 12px; height: calc(100vh - 54px); }
+section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: auto; min-height: 0; }
+section.panel > h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; padding: 10px 12px 6px; position: sticky; top: 0; background: var(--panel); }
+.box { padding: 0 12px 12px; }
+.kv { display: grid; grid-template-columns: 70px 1fr; gap: 2px 8px; font-size: 12px; }
+.kv .k { color: var(--muted); }
+.mono { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.card.new { border-color: var(--yes); box-shadow: 0 0 0 2px var(--yes-bg); }
+.card .name { font-weight: 600; font-family: var(--mono); }
+.card .desc { font-size: 12px; color: var(--muted); margin: 2px 0 4px; }
+.card .stats { font-size: 11px; color: var(--muted); }
+#chatcol { display: flex; flex-direction: column; }
+#chat { flex: 1; overflow: auto; padding: 12px; }
+#composer { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+#composer input { flex: 1; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+.msg { margin: 8px 0; max-width: 92%; }
+.msg.user { margin-left: auto; background: var(--user); padding: 8px 12px; border-radius: 10px; width: fit-content; }
+.msg.bot { background: transparent; }
+.answer { font-family: var(--mono); background: var(--bg); border: 1px solid var(--line); padding: 6px 10px; border-radius: 6px; display: inline-block; }
+.tag { font-size: 11px; color: var(--muted); }
+.internals { border-left: 3px solid var(--line); margin: 6px 0 4px; padding: 4px 10px; font-size: 12px; }
+.internals .row { margin: 3px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; gap: 4px; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-family: var(--mono); border: 1px solid var(--line); }
+.chip.yes { background: var(--yes-bg); color: var(--yes); border-color: transparent; }
+.chip.no { background: var(--no-bg); color: var(--no); border-color: transparent; }
+.chip.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.simbar { display: grid; grid-template-columns: 110px 1fr 46px; gap: 6px; align-items: center; font-family: var(--mono); font-size: 11px; }
+.simbar .track { position: relative; height: 8px; background: var(--bg); border-radius: 4px; }
+.simbar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 4px; }
+.simbar .floor { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--no); }
+.ask { border: 1px solid var(--accent); border-radius: 8px; padding: 10px; margin: 8px 0; background: var(--panel); }
+.ask.done { border-color: var(--line); opacity: .75; }
+.ask textarea, .ask input[type=text] { width: 100%; font: 12px var(--mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+.ask textarea { min-height: 120px; }
+.ask table { border-collapse: collapse; width: 100%; font: 12px var(--mono); margin: 6px 0; }
+.ask td { border-top: 1px solid var(--line); padding: 3px 6px; vertical-align: top; }
+.ask .actions { display: flex; gap: 8px; margin-top: 8px; }
+.divider { text-align: center; color: var(--muted); font-size: 12px; margin: 14px 0; }
+.divider span { background: var(--warn-bg); color: var(--warn); padding: 2px 10px; border-radius: 999px; }
+#lossbox { padding: 0 12px 8px; }
+#loss { width: 100%; height: auto; max-height: 260px; display: block; }
+#lossinfo { font: 11px var(--mono); color: var(--muted); min-height: 16px; }
+#events { font: 11px var(--mono); padding: 0 12px 12px; }
+#events div { padding: 2px 0; border-bottom: 1px dashed var(--line); word-break: break-word; }
+#events .ev { color: var(--accent); }
+.trainstate { font-size: 12px; padding: 0 12px 6px; }
+#live { display: none; align-items: center; gap: 10px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: var(--warn-bg); font-size: 12px; flex-wrap: wrap; }
+#live.on { display: flex; }
+#live .phase { font-weight: 600; color: var(--warn); }
+#live .preview { font-family: var(--mono); color: var(--muted); flex: 1 1 300px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+main.withlive { height: calc(100vh - 88px); }
+#overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 10; }
+#overlay div { background: var(--panel); padding: 18px 22px; border-radius: 10px; max-width: 420px; }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; height: auto; } section.panel { max-height: none; } #chat { max-height: 70vh; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="conn"></span>
+  <h1>ORGANISM</h1>
+  <span class="sub" id="subtitle">frozen core + runtime-trainable organs</span>
+  <span class="spacer"></span>
+  <button id="btn-verify" title="Re-hash the frozen core's weights now and compare">Verify core weights</button>
+  <button id="btn-restart" title="Kill this server process and start a fresh one (persistence beat)">Restart process</button>
+  <button id="btn-end" class="danger" title="Stop the server (ends the Kaggle session)">End session</button>
+</header>
+<div id="live"><span class="pulse"></span><span class="phase" id="live-phase"></span><span id="live-time"></span><span class="preview" id="live-preview"></span></div>
+<main>
+  <section class="panel">
+    <h2>Frozen core</h2>
+    <div class="box"><div class="kv" id="core"><span class="k">status</span><span>connecting...</span></div></div>
+    <h2>Boot log (weight hash per process start)</h2>
+    <div class="box" id="boots"></div>
+    <h2>Registered organs</h2>
+    <div class="box" id="cards"></div>
+  </section>
+  <section class="panel" id="chatcol">
+    <div id="chat"></div>
+    <form id="composer" autocomplete="off">
+      <input id="q" placeholder="Ask something..." />
+      <button class="primary" id="send">Send</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Training</h2>
+    <div class="trainstate" id="trainstate">idle</div>
+    <div id="lossbox"><svg id="loss" viewBox="0 0 340 190"></svg><div id="lossinfo"></div></div>
+    <h2>Loop events</h2>
+    <div id="events"></div>
+  </section>
+</main>
+<div id="overlay"><div id="overlaytext"></div></div>
+<script>
+const T = new URLSearchParams(location.search).get("t") || "";
+const qs = T ? `?t=${encodeURIComponent(T)}` : "";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let ws = null, pid = null, cur = null, busy = false, ready = false, restarting = false;
+let series = [], lastStep = Infinity, newCard = null;
+
+function scrollChat() { const c = $("chat"); c.scrollTop = c.scrollHeight; }
+function addMsg(cls, html) { const d = document.createElement("div"); d.className = `msg ${cls}`; d.innerHTML = html; $("chat").appendChild(d); scrollChat(); return d; }
+function logEv(name, text) { const d = document.createElement("div"); d.innerHTML = `<span class="ev">${esc(name)}</span> ${esc(text || "")}`; $("events").prepend(d); }
+function setConn(state) { $("conn").className = "dot " + state; }
+function setBusy(b) { busy = b; $("send").disabled = b || !ready; setConn(b ? "busy" : (ready ? "ok" : "")); }
+
+function renderCore(boot) {
+  if (!boot) return;
+  $("core").innerHTML = `<span class="k">model</span><span class="mono">${esc(boot.core)}</span>
+    <span class="k">device</span><span>${esc(boot.device)}</span>
+    <span class="k">pid</span><span>${esc(boot.pid)}</span>
+    <span class="k">hash</span><span class="mono">${esc(boot.weight_hash)}</span>
+    <span class="k">load</span><span>${esc(boot.load_seconds)} s</span>`;
+}
+function renderBoots(log) {
+  const hashes = new Set((log || []).map((b) => b.weight_hash));
+  $("boots").innerHTML = (log || []).map((b, i) => `<div class="mono" style="margin-bottom:4px">#${i + 1} pid ${b.pid} @ ${new Date(b.started_at * 1000).toLocaleTimeString()}<br>${esc(b.weight_hash.slice(0, 24))}... · ${b.cards_at_boot.length} organ(s)</div>`).join("")
+    + (log && log.length ? `<div class="chip ${hashes.size === 1 ? "yes" : "no"}">${hashes.size === 1 ? "identical across all " + log.length + " boot(s)" : "HASH CHANGED"}</div>` : "");
+}
+function renderCards(cards) {
+  $("cards").innerHTML = (cards || []).map((c) => `<div class="card ${c.name === newCard ? "new" : ""}">
+    <div class="name">${esc(c.name)}</div><div class="desc">${esc(c.description)}</div>
+    <div class="stats">seed ${pct(c.seed_accuracy)} · val ${pct(c.val_accuracy)} · n_train ${c.n_train}${c.amplify_survival_rate != null ? " · amplify survival " + pct(c.amplify_survival_rate) : ""}</div></div>`).join("") || `<div class="tag">none</div>`;
+}
+const pct = (x) => x == null ? "-" : (100 * x).toFixed(1) + "%";
+
+function internals() {
+  if (!cur) { cur = { el: addMsg("bot", ""), parts: {} }; }
+  if (!cur.box) { cur.box = document.createElement("div"); cur.box.className = "internals"; cur.el.appendChild(cur.box); }
+  return cur.box;
+}
+function row(key, html) {
+  const box = internals();
+  let r = cur.parts[key];
+  if (!r) { r = document.createElement("div"); r.className = "row"; box.appendChild(r); cur.parts[key] = r; }
+  r.innerHTML = html; scrollChat(); return r;
+}
+
+function renderAsk(ev) {
+  const d = document.createElement("div"); d.className = "ask"; d.id = "ask-" + ev.id;
+  if (ev.kind === "seeds") {
+    d.innerHTML = `<div><b>${esc(ev.message)}</b></div><div class="tag">One example per line: <span class="mono">query =&gt; answer</span></div>
+      <textarea placeholder="Turn on the lights in the kitchen => {&quot;cmd&quot;: ...}"></textarea>
+      <div class="actions"><button class="primary">Teach</button></div>`;
+    d.querySelector("button").onclick = () => {
+      const rows = d.querySelector("textarea").value.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+        const i = l.indexOf("=>"); return i < 0 ? null : { query: l.slice(0, i).trim(), answer: l.slice(i + 2).trim() };
+      }).filter(Boolean);
+      reply(ev.id, rows);
+    };
+  } else if (ev.kind === "confirm") {
+    d.innerHTML = `<div><b>Amplified data -- did I understand the rule?</b></div>
+      <div class="tag">inferred rule</div><div class="mono">${esc(ev.rule)}</div>
+      <div class="tag" style="margin-top:6px">${ev.n_survived}/${ev.n_generated} generated pairs survived validation (${pct(ev.survival_rate)}), mode: ${esc(ev.mode)}. Random sample:</div>
+      <table>${(ev.samples || []).map((s) => `<tr><td>${esc(s.query)}</td><td>${esc(s.answer)}</td></tr>`).join("")}</table>
+      <div class="actions"><button class="primary">Yes, train on this</button><button>No</button></div>`;
+    const [y, n] = d.querySelectorAll("button"); y.onclick = () => reply(ev.id, true); n.onclick = () => reply(ev.id, false);
+  } else {
+    d.innerHTML = `<div><b>${esc(ev.message)}</b></div><input type="text"><div class="actions"><button class="primary">OK</button></div>`;
+    const inp = d.querySelector("input"), go = () => reply(ev.id, inp.value.trim());
+    d.querySelector("button").onclick = go; inp.onkeydown = (e) => { if (e.key === "Enter") go(); };
+  }
+  internals().appendChild(d); scrollChat();
+  const f = d.querySelector("textarea, input"); if (f && !ev.replay) f.focus();
+}
+function reply(id, value) { ws.send(JSON.stringify({ type: "reply", id, value })); }
+function closeAsk(ev) {
+  const d = $("ask-" + ev.id); if (!d) return;
+  d.classList.add("done"); d.querySelectorAll("button, textarea, input").forEach((x) => (x.disabled = true));
+  if (ev.kind === "seeds" && Array.isArray(ev.value)) d.querySelector("textarea").value = ev.value.map((r) => `${r.query} => ${r.answer}`).join("\n");
+  if (ev.kind === "confirm") d.querySelector(".actions").innerHTML = `<span class="chip ${ev.value ? "yes" : "no"}">${ev.value ? "confirmed" : "rejected"}</span>`;
+  if (typeof ev.value === "string") { const i = d.querySelector("input"); if (i) i.value = ev.value; }
+}
+
+function drawLoss() {
+  const svg = $("loss"), W = 340, H = 190, P = 26;
+  const pts = series.flatMap((s) => s.points);
+  if (!pts.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".5">loss curve appears while an organ trains</text>`; return; }
+  const ys = pts.flatMap((p) => [p.val_loss, p.train_loss]).filter((v) => isFinite(v));
+  const ymax = Math.max(...ys), ymin = Math.min(0, Math.min(...ys));
+  const s = series[series.length - 1], xmax = Math.max(...s.points.map((p) => p.step), 1);
+  const X = (x) => P + (W - P - 6) * x / xmax, Y = (y) => 6 + (H - P - 6) * (1 - (y - ymin) / ((ymax - ymin) || 1));
+  const line = (key, color, dash) => `<polyline fill="none" stroke="${color}" stroke-width="1.8" ${dash ? 'stroke-dasharray="3 3"' : ""} points="${s.points.map((p) => `${X(p.step).toFixed(1)},${Y(p[key]).toFixed(1)}`).join(" ")}"/>`;
+  svg.innerHTML = `<line x1="${P}" y1="${H - P}" x2="${W - 6}" y2="${H - P}" stroke="currentColor" opacity=".25"/>
+    <line x1="${P}" y1="6" x2="${P}" y2="${H - P}" stroke="currentColor" opacity=".25"/>
+    <text x="2" y="12" font-size="9" fill="currentColor" opacity=".6">${ymax.toFixed(2)}</text>
+    <text x="2" y="${H - P}" font-size="9" fill="currentColor" opacity=".6">${ymin.toFixed(2)}</text>
+    <text x="${W - 6}" y="${H - 8}" font-size="9" text-anchor="end" fill="currentColor" opacity=".6">step ${xmax}</text>
+    ${line("train_loss", "var(--muted)", true)}${line("val_loss", "var(--accent)")}
+    <text x="${P + 4}" y="${H - 8}" font-size="9" fill="var(--accent)">val loss</text><text x="${P + 50}" y="${H - 8}" font-size="9" fill="var(--muted)">train loss (dashed)</text>`;
+  const last = s.points[s.points.length - 1];
+  $("lossinfo").textContent = `round ${series.length} · step ${last.step}/${last.total_steps} · epoch ${last.epoch} · val ${last.val_loss.toFixed(4)} · best ${last.best_val_loss.toFixed(4)}`;
+}
+
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+function heartbeat(ev) {
+  $("live").classList.add("on"); document.querySelector("main").classList.add("withlive");
+  $("live-phase").textContent = ev.phase;
+  $("live-time").textContent = `${mmss(ev.elapsed_s)} total · ${mmss(ev.phase_elapsed_s)} in this phase · ${ev.core_calls} core calls (${ev.phase_core_calls} this phase)`;
+  $("live-preview").textContent = ev.last_core_output ? "latest core output: " + ev.last_core_output.replace(/\s+/g, " ") : "";
+  if (!ev.phase.startsWith("training")) $("trainstate").innerHTML = `<span class="chip warn">${esc(ev.phase)}</span> ${mmss(ev.phase_elapsed_s)}`;
+}
+function liveOff() { $("live").classList.remove("on"); document.querySelector("main").classList.remove("withlive"); }
+function handle(ev) {
+  switch (ev.type) {
+    case "heartbeat": heartbeat(ev); break;
+    case "status": $("subtitle").textContent = ev.text; break;
+    case "snapshot": if (ev.ready) { ready = true; } setBusy(ev.busy); break;
+    case "ready":
+      ready = true; pid = ev.boot.pid; renderCore(ev.boot); renderBoots(ev.boot_log); renderCards(ev.cards);
+      $("subtitle").textContent = `ready · ${ev.cards.length} organ(s) loaded from disk`; setBusy(false);
+      logEv("boot", `pid ${ev.boot.pid}, core loaded in ${ev.boot.load_seconds}s`); break;
+    case "query": cur = { el: addMsg("bot", ""), parts: {} }; addMsgBefore(cur.el, ev.text); break;
+    case "retrieval":
+      row("retrieval", `<div style="width:100%"><div class="tag">retrieval (cosine similarity; red line = floor ${ev.floor})</div>${ev.ranked.map((r) => `<div class="simbar"><span>${esc(r.card)}</span><span class="track"><span class="fill" style="width:${Math.max(0, r.similarity) * 100}%"></span><span class="floor" style="left:${ev.floor * 100}%"></span></span><span>${r.similarity.toFixed(3)}</span></div>`).join("")}</div>`);
+      cur.verdicts = []; break;
+    case "card_verdict":
+      cur.verdicts = (cur.verdicts || []).concat(ev);
+      row("verdicts", `<span class="tag">route() per-card:</span>${cur.verdicts.map((v) => `<span class="chip ${v.verdict === "YES" ? "yes" : "no"}">${esc(v.card)}: ${v.verdict}</span>`).join("")}`); break;
+    case "verify": row("verify", `<span class="tag">organ ${esc(ev.card)} said</span><span class="mono">${esc(ev.answer)}</span><span class="tag">core verify():</span><span class="chip ${ev.verdict === "YES" ? "yes" : "no"}">${ev.verdict}</span>`); break;
+    case "ask": renderAsk(ev); break;
+    case "answered": closeAsk(ev); break;
+    case "train_progress":
+      if (ev.step <= lastStep) series.push({ points: [] }); lastStep = ev.step;
+      series[series.length - 1].points.push(ev); drawLoss();
+      $("trainstate").innerHTML = `<span class="chip warn">training</span> organ round ${series.length}`; break;
+    case "loop": loopEvent(ev); break;
+    case "cards": {
+      const before = new Set([...document.querySelectorAll("#cards .name")].map((n) => n.textContent));
+      newCard = (ev.cards.find((c) => !before.has(c.name)) || {}).name || newCard; renderCards(ev.cards); break;
+    }
+    case "answer": {
+      cur = cur || { el: addMsg("bot", ""), parts: {} };
+      const head = document.createElement("div");
+      head.innerHTML = ev.answer != null
+        ? `<span class="answer">${esc(ev.answer)}</span> <span class="tag">[${esc(ev.organ)}${ev.acquired_new_skill ? " -- just learned this!" : ""}] · ${ev.seconds}s</span>`
+        : `<span class="chip warn">no answer</span> <span class="tag">${esc(ev.reason)} · ${ev.seconds}s</span>`;
+      cur.el.appendChild(head); scrollChat(); cur = null; break;
+    }
+    case "weights": logEv("weights", `${ev.identical ? "IDENTICAL" : "CHANGED"} ${ev.current_hash.slice(0, 16)}...`);
+      addMsg("bot", `<span class="chip ${ev.identical && ev.all_boots_identical ? "yes" : "no"}">core weights ${ev.identical ? "unchanged" : "CHANGED"}</span> <span class="tag">re-hashed now:</span> <span class="mono">${esc(ev.current_hash)}</span><br><span class="tag">load-time hash of this process:</span> <span class="mono">${esc(ev.load_time_hash)}</span><br><span class="tag">identical across every boot so far: ${ev.all_boots_identical ? "yes" : "NO"}</span>`); break;
+    case "info": addMsg("bot", `<span class="tag">${esc(ev.text)}</span>`); break;
+    case "error": addMsg("bot", `<span class="chip no">error</span> ${esc(ev.text)}`); break;
+    case "idle": liveOff(); setBusy(false); $("trainstate").innerHTML = series.length ? `<span class="chip">idle</span> ${series.length} training round(s) this query` : "idle"; break;
+  }
+}
+function addMsgBefore(el, text) { const d = document.createElement("div"); d.className = "msg user"; d.textContent = text; el.before(d); }
+function loopEvent(ev) {
+  const f = ev.fields || {};
+  const brief = { route: `organ=${f.organ} stage=${f.stage}`, organ_answer: `${f.organ} confidence=${(+f.confidence).toFixed(3)} verified=${f.verified}`,
+    gate_result: `seed ${pct(f.seed_accuracy)} val ${pct(f.val_accuracy)} passed=${f.passed}`, train_result: `best_val_loss=${(+f.best_val_loss).toFixed(4)} epochs=${f.epochs_trained} ${f.wall_clock_seconds ? (+f.wall_clock_seconds).toFixed(0) + "s" : ""}`,
+    amplify_outcome: `survived ${f.n_survived ?? ""} rate ${f.survival_rate != null ? pct(f.survival_rate) : ""} mode ${f.mode ?? ""}`, diagnosis: `${f.diagnosis ?? f.category ?? ""}`,
+    registered: f.skill_name, seeds_collected: `${f.n ?? f.count ?? ""}` }[ev.event];
+  logEv(ev.event, brief ?? JSON.stringify(f).slice(0, 160));
+  if (!cur) return;
+  if (ev.event === "organ_answer") row("confidence", `<span class="tag">organ confidence</span><span class="chip ${f.confidence >= 0.5 ? "yes" : "no"}">${(+f.confidence).toFixed(3)} (floor 0.5)</span><span class="tag">answer accepted:</span><span class="chip ${f.verified ? "yes" : "no"}">${f.verified ? "YES" : "NO"}</span>`);
+  if (ev.event === "route" && f.organ == null) row("route", `<span class="chip warn">UNKNOWN</span><span class="tag">${f.stage === "retrieval_floor" ? "below the retrieval floor -- core not asked" : "core said NO to every card"}</span>`);
+  if (ev.event === "gate_result") row("gate" + Math.random(), `<span class="tag">registration gate:</span><span class="chip ${f.passed ? "yes" : "no"}">seed ${pct(f.seed_accuracy)} · val ${pct(f.val_accuracy)} · ${f.passed ? "PASS" : "FAIL"}</span>`);
+  if (ev.event === "diagnosis") row("diag" + Math.random(), `<span class="tag">core diagnosis:</span><span class="chip warn">${esc(JSON.stringify(f).slice(0, 120))}</span>`);
+  if (ev.event === "registered") row("registered", `<span class="chip yes">registered organ: ${esc(f.skill_name)}</span>`);
+  if (ev.event === "reanswering_after_acquisition") row("reanswer", `<span class="tag">re-running the original query through the full loop...</span>`);
+}
+
+function connect(fresh) {
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws${qs}`);
+  ws.onopen = () => { setConn(ready ? "ok" : ""); if (fresh) { $("chat").innerHTML = ""; $("events").innerHTML = ""; } };
+  ws.onmessage = (m) => handle(JSON.parse(m.data));
+  ws.onclose = () => { ready = false; setConn("down"); $("send").disabled = true; if (!restarting) setTimeout(() => connect(false), 2000); };
+}
+
+async function waitForNewProcess(oldPid) {
+  for (let i = 0; i < 600; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    try { const h = await (await fetch(`/api/health${qs}`)).json(); if (h.pid !== oldPid) return h.pid; } catch (e) { /* server down */ }
+    $("overlaytext").innerHTML = `<b>Restarting process...</b><br>old pid ${oldPid} exited · waiting for a fresh process (${i + 1}s)`;
+  }
+}
+function armed(btn, label) {
+  if (btn.dataset.armed) return true;
+  const orig = btn.textContent; btn.dataset.armed = "1"; btn.textContent = label;
+  setTimeout(() => { delete btn.dataset.armed; btn.textContent = orig; }, 4000); return false;
+}
+$("btn-restart").onclick = async () => {
+  if (!armed($("btn-restart"), "Click again to restart")) return;
+  restarting = true; const oldPid = pid; $("overlay").style.display = "flex"; $("overlaytext").textContent = "Restarting process...";
+  try { await fetch(`/api/restart${qs}`, { method: "POST" }); } catch (e) { /* exits mid-response */ }
+  const newPid = await waitForNewProcess(oldPid);
+  $("overlay").style.display = "none"; restarting = false; ready = false;
+  document.querySelectorAll(".ask:not(.done)").forEach((d) => { d.classList.add("done"); d.querySelectorAll("button, textarea, input").forEach((x) => (x.disabled = true)); });
+  const d = document.createElement("div"); d.className = "divider"; d.innerHTML = `<span>process restarted: pid ${oldPid} → ${newPid} · core, registry and organs reloaded from disk</span>`; $("chat").appendChild(d);
+  cur = null; series = []; lastStep = Infinity; drawLoss(); connect(false);
+};
+$("btn-end").onclick = async () => { if (!armed($("btn-end"), "Click again to end")) return; restarting = true; await fetch(`/api/shutdown${qs}`, { method: "POST" }).catch(() => {}); $("overlay").style.display = "flex"; $("overlaytext").textContent = "Session ended."; };
+$("btn-verify").onclick = async () => { $("btn-verify").disabled = true; logEv("weights", "re-hashing..."); try { await fetch(`/api/verify_weights${qs}`, { method: "POST" }); } finally { $("btn-verify").disabled = false; } };
+$("composer").onsubmit = (e) => { e.preventDefault(); const t = $("q").value.trim(); if (!t || busy) return; ws.send(JSON.stringify({ type: "query", text: t })); $("q").value = ""; setBusy(true); };
+drawLoss(); connect(true);
+</script>
+</body>
+</html>

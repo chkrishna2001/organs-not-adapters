@@ -59,9 +59,9 @@ def read(path, role):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--answered", nargs="+", default=[])
-    ap.add_argument("--refuse", nargs="+", default=[])
-    ap.add_argument("--labelled", nargs="+", default=[])
+    ap.add_argument("--answered", nargs="+", action="append", default=[])  # repeated flags add up
+    ap.add_argument("--refuse", nargs="+", action="append", default=[])  # repeated flags add up
+    ap.add_argument("--labelled", nargs="+", action="append", default=[])  # repeated flags add up
     ap.add_argument("--keep-back", type=int, default=0)
     ap.add_argument("--keep-back-refuse", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
@@ -69,6 +69,8 @@ def main():
     ap.add_argument("--kept", default="data/kept.jsonl")
     ap.add_argument("--kept-refuse", default="data/kept_refuse.jsonl")
     a = ap.parse_args()
+    for role in ("answered", "refuse", "labelled"):      # --answered A --answered B reads both files, not only the last
+        setattr(a, role, [path for group in getattr(a, role) for path in group])
     if not (a.answered or a.refuse or a.labelled):
         raise SystemExit("nothing to build from: give at least one of --answered, --refuse, --labelled (see --help)")
     pools = {"answered": [], "refuse": [], "labelled": []}

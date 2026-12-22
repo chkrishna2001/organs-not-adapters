@@ -127,7 +127,7 @@ def test_loop_tries_labels_more_keeps_and_trains_the_planned_epochs(tmp_path):
     assert len(trials[2]["train"]) > len(trials[0]["train"])
     full = [t for t in TRAINED if "save_checkpoints" not in t["kw"]]
     assert len(full) == 1 and full[0]["width"] == 32 and len(full[0]["train"]) + len(full[0]["val"]) >= 100
-    # no stop question and no patience stop: the planned epochs run (the user, 2026-12-11)
+    # no stop question and no patience stop: the planned epochs run (2026-12-11)
     kw = full[0]["kw"]
     assert kw["supervise_every_evals"] == 10 ** 9 and kw["hard_max_epochs"] == cd.HARD_MAX_EPOCHS
     assert not any("supervising the training" in p for p in core.prompts)

@@ -1,0 +1,66 @@
+[
+  {
+    "query": "remove the performance agent's access to the metrics repo",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"performance\", \"resource\": \"metrics\"}"
+  },
+  {
+    "query": "register a new agent called data-analyst",
+    "answer": "{\"action\": \"create_agent\", \"agent\": \"data-analyst\"}"
+  },
+  {
+    "query": "give the builder agent write access to the prod-config repo for 5min",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"builder\", \"resource\": \"prod-config\", \"access\": \"write\", \"ttl\": \"5min\"}"
+  },
+  {
+    "query": "let the administrator agent write to the database repo for 2h",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"administrator\", \"resource\": \"database\", \"access\": \"write\", \"ttl\": \"2h\"}"
+  },
+  {
+    "query": "give the reviewer agent write access to the staging repo for 3h",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"3h\"}"
+  },
+  {
+    "query": "take away the tester agent's access to the staging-repo",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"staging-repo\"}"
+  },
+  {
+    "query": "change the developer agent's logs repo grant to permanent",
+    "answer": "{\"action\": \"set_ttl\", \"agent\": \"developer\", \"resource\": \"logs\", \"ttl\": \"permanent\"}"
+  },
+  {
+    "query": "add the compliance agent to the audit-log repo for 4h",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"audit-log\", \"ttl\": \"4h\"}"
+  },
+  {
+    "query": "rotate the indexing agent's configuration key",
+    "answer": "{\"action\": \"rotate_key\", \"agent\": \"indexing\", \"resource\": \"configuration\"}"
+  },
+  {
+    "query": "take away the analytics agent's reporting access",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"reporting\"}"
+  },
+  {
+    "query": "revoke the analysis agent's access to the logs repo",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"analysis\", \"resource\": \"logs\"}"
+  },
+  {
+    "query": "give the ops agent read access to the user-config repo for 10m",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}"
+  },
+  {
+    "query": "create a new agent named data-mover",
+    "answer": "{\"action\": \"create_agent\", \"agent\": \"data-mover\"}"
+  },
+  {
+    "query": "take away the designer agent's access to the environment",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"designer\", \"resource\": \"environment\"}"
+  },
+  {
+    "query": "grant the admin agent read access to the database repo for 3h",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"read\", \"ttl\": \"3h\"}"
+  },
+  {
+    "query": "grant the developer agent read access to the staging repo for 60d",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"staging\", \"access\": \"read\", \"ttl\": \"60d\"}"
+  }
+]

@@ -1,0 +1,2218 @@
+{
+  "per_seed": {
+    "0": {
+      "condition_a_episode25": {
+        "val_accuracy": 0.6846153846153846,
+        "seed_accuracy": 1.0,
+        "gate_pass": false,
+        "phase1": {
+          "best_val_loss": 0.03628764583845623,
+          "plateau_step": 1000,
+          "steps_trained": 2000
+        },
+        "phase2": {
+          "best_val_loss": 0.02124409309180919,
+          "plateau_step": 1150,
+          "steps_trained": 2150
+        },
+        "phase3": {
+          "best_val_loss": 0.020634246652965278,
+          "plateau_step": 500,
+          "steps_trained": 1500
+        },
+        "probes": {
+          "metric_val_failure": {
+            "query": "disable the analytics agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\"}",
+            "correct": false
+          },
+          "metric_generalization": {
+            "query": "remove the audit agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metrics\"}",
+            "correct": false
+          },
+          "product_val_failure": {
+            "query": "give the developer access to the product repo for 7d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "correct": false
+          },
+          "product_generalization": {
+            "query": "grant the compliance agent read access to the product repo for 5d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"5m\"}",
+            "correct": false
+          }
+        },
+        "val_failures": [
+          [
+            "grant read access to the user-agent for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"usher\", \"resource\": \"user-profiles\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "add the build-agent write permission to the staging repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"build\", \"resource\": \"staging\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"build\", \"resource\": \"staging\"}"
+          ],
+          [
+            "delete the search agent's billing repo permissions",
+            "{\"action\": \"revoke_scope\", \"agent\": \"search\", \"resource\": \"billing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"search\", \"resource\": \"billing\", \"access\": \"read\"}"
+          ],
+          [
+            "remove all privileges from developer on devrepo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"devrepo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"a\"dmin\"}"
+          ],
+          [
+            "add permission to admin over database",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\"}"
+          ],
+          [
+            "enable the security agent's billing repo grant to last 60m",
+            "{\"action\": \"set_ttl\", \"agent\": \"security\", \"resource\": \"billing\", \"ttl\": \"60m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"billing\", \"access\": \"read\", \"ttl\": \"60m\"}"
+          ],
+          [
+            "add the analytics agent permission to view reports",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"reports\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"report\"}"
+          ],
+          [
+            "update the billing repo grant for the developer agent to expire in 72h",
+            "{\"action\": \"set_ttl\", \"agent\": \"developer\", \"resource\": \"billing\", \"ttl\": \"72h\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"billing\", \"ttl\": \"72h\"}"
+          ],
+          [
+            "add the security-agent to the user-config repo for 10min",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"source-config\", \"access\": \"read\", \"ttl\": \"1w\"}"
+          ],
+          [
+            "delete the developer agent permissions",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"permissions\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "suspend the scheduler agent access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"access\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"schedule\"}"
+          ],
+          [
+            "pause the deployment agent writing to prod",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"prod\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"deployment\", \"resource\": \"pripte\", \"access\": \"write\"}"
+          ],
+          [
+            "update the deployment agent's config file to allow read access for 18h",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config\", \"ttl\": \"18h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"deployment\", \"resource\": \"config\", \"access\": \"read\", \"ttl\": \"18h\"}"
+          ],
+          [
+            "create an agent with the name 'data-mover'",
+            "{\"action\": \"create_agent\", \"agent\": \"data-mover\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"data\"}"
+          ],
+          [
+            "rotate the admin-agent's secret-key grant",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\", \"resource\": \"secret-key\"}",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\"}"
+          ],
+          [
+            "enable the administrator agent write access to the database",
+            "{\"action\": \"grant_scope\", \"agent\": \"administrator\", \"resource\": \"database\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"write\"}"
+          ],
+          [
+            "disable the designer agent's access to the environment",
+            "{\"action\": \"revoke_scope\", \"agent\": \"designer\", \"resource\": \"environment\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"designdentialing\", \"resource\": \"environment\"}"
+          ],
+          [
+            "add the reviewer agent write permissions to the staging repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"staging\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"staging\", \"access\": \"write\"}"
+          ],
+          [
+            "add the reviewer agent's write access to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"logs\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"logs\"}"
+          ],
+          [
+            "reset the test agent's billing repo grant to never expiring",
+            "{\"action\": \"set_ttl\", \"agent\": \"test\", \"resource\": \"billing\", \"ttl\": \"never\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"test\", \"resource\": \"billing\", \"ttl\": \"nveveper\"}"
+          ],
+          [
+            "extend the monitoring agent's access to the production repo for 60d",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"60d\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"60m\"}"
+          ],
+          [
+            "enable the indexer agent to read data",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\"}"
+          ],
+          [
+            "reset the billing agent's repo grant to permanent access",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"permanent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"repo\"}"
+          ],
+          [
+            "delete the integration agent's permissions to the monitoring repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"integration\", \"resource\": \"monitoring\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitoring\", \"resource\": \"monitoring\"}"
+          ],
+          [
+            "give the developer access to the product repo for 7d",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"7d\"}"
+          ],
+          [
+            "remove all permissions for the monitor agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\", \"resource\": \"monitor\"}"
+          ],
+          [
+            "restrict the data agent from accessing the user-data repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data-agaler\", \"resource\": \"user-data\"}"
+          ],
+          [
+            "delete the deployment agent's write permissions to the config-repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\", \"access\": \"write\"}"
+          ],
+          [
+            "disable the analytics agent's read access to the metric repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\"}"
+          ],
+          [
+            "suspend the testing agent's write access to the staging db",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"staging\", \"access\": \"write\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"staging\"}"
+          ],
+          [
+            "add a monitoring agent with name 'monitor' to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"logs\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"logs\", \"access\": \"write\"}"
+          ],
+          [
+            "remove all permissions for the reviewer agent from the config repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"review\", \"resource\": \"config\"}",
+            "{\"action\": \"ranat_scope\", \"agent\": \"review\", \"resource\": \"config\", \"access\": \"write\"}"
+          ],
+          [
+            "suspend the reviewer agent's access to the logs repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reviewer\", \"resource\": \"logs\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"review\", \"resource\": \"logs\"}"
+          ],
+          [
+            "assign the test agent full control over the prod repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"prod\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"prod\", \"access\": \"read\"}"
+          ],
+          [
+            "update the planner agent's API key with the latest version",
+            "{\"action\": \"rotate_key\", \"agent\": \"planner\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"planner\", \"resource\": \"private\", \"ttl\": \"5h\"}"
+          ],
+          [
+            "delete agent named developer",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"agent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"development\"}"
+          ],
+          [
+            "delete the analytics agent's reporting permissions",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"reporting\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"procing\"}"
+          ],
+          [
+            "update the analytics agent's billing repo grant with expiration time 1w",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"1w\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"15m\"}"
+          ],
+          [
+            "disable the analytics agent's data access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"data\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"admin\", \"resource\": \"data\"}"
+          ],
+          [
+            "add a new admin agent called monitor",
+            "{\"action\": \"create_agent\", \"agent\": \"monitor\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"admin\"}"
+          ],
+          [
+            "remove the indexer agent's billing repo access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"indexer\", \"resource\": \"billing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"index\", \"resource\": \"billing\"}"
+          ]
+        ]
+      },
+      "condition_b_phase3": {
+        "val_accuracy": 0.7692307692307693,
+        "seed_accuracy": 1.0,
+        "gate_pass": false,
+        "phase4": {
+          "best_val_loss": 0.016798812202826714,
+          "plateau_step": 950,
+          "steps_trained": 1950
+        },
+        "probes": {
+          "metric_val_failure": {
+            "query": "disable the analytics agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "correct": true
+          },
+          "metric_generalization": {
+            "query": "remove the audit agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\", \"access\": \"read\"}",
+            "correct": false
+          },
+          "product_val_failure": {
+            "query": "give the developer access to the product repo for 7d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "correct": true
+          },
+          "product_generalization": {
+            "query": "grant the compliance agent read access to the product repo for 5d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "correct": true
+          }
+        },
+        "val_failures": [
+          [
+            "grant read access to the user-agent for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user-profiles\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "grant scope to reviewer on project",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"project\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"project\"}"
+          ],
+          [
+            "remove all privileges from developer on devrepo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"devrepo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"dev\"}"
+          ],
+          [
+            "add permission to admin over database",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\"}"
+          ],
+          [
+            "pause the reporting agent's secrets repo grant for 6h",
+            "{\"action\": \"set_ttl\", \"agent\": \"reporting\", \"resource\": \"secrets\", \"ttl\": \"6h\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reporting\", \"resource\": \"secrets\"}"
+          ],
+          [
+            "enable the security agent's billing repo grant to last 60m",
+            "{\"action\": \"set_ttl\", \"agent\": \"security\", \"resource\": \"billing\", \"ttl\": \"60m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"billing\", \"access\": \"read\", \"ttl\": \"60m\"}"
+          ],
+          [
+            "update the billing repo grant for the developer agent to expire in 72h",
+            "{\"action\": \"set_ttl\", \"agent\": \"developer\", \"resource\": \"billing\", \"ttl\": \"72h\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"billing\", \"ttl\": \"72h\"}"
+          ],
+          [
+            "add the security-agent to the user-config repo for 10min",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"config\", \"access\": \"write\", \"ttl\": \"10min\"}"
+          ],
+          [
+            "reset the deploy-config access for the developer agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"deploy-config\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"deploy-config\"}"
+          ],
+          [
+            "delete the developer agent permissions",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"permissions\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "suspend the scheduler agent access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"access\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"sche\"}"
+          ],
+          [
+            "pause the deployment agent writing to prod",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"prod\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"deployment\", \"resource\": \"prodit\"}"
+          ],
+          [
+            "update the deployment agent's config file to allow read access for 18h",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config\", \"ttl\": \"18h\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"crit-w\", \"ttl\": \"16h\"}"
+          ],
+          [
+            "rotate the admin-agent's secret-key grant",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\", \"resource\": \"secret-key\"}",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\"}"
+          ],
+          [
+            "enable the administrator agent write access to the database",
+            "{\"action\": \"grant_scope\", \"agent\": \"administrator\", \"resource\": \"database\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"write\"}"
+          ],
+          [
+            "extend the monitoring agent's access to the production repo for 60d",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"60d\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"60min\"}"
+          ],
+          [
+            "enable the indexer agent to read data",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"billing\", \"access\": \"read\"}"
+          ],
+          [
+            "undo search agent's access to billing repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"search\", \"resource\": \"billing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"ops\", \"resource\": \"billing\"}"
+          ],
+          [
+            "reset the billing agent's repo grant to permanent access",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"permanent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"repo\"}"
+          ],
+          [
+            "remove all permissions for the monitor agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\", \"resource\": \"monitor\"}"
+          ],
+          [
+            "restrict the data agent from accessing the user-data repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"user\", \"resource\": \"user-data\"}"
+          ],
+          [
+            "delete the deployment agent's write permissions to the config-repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\", \"access\": \"write\"}"
+          ],
+          [
+            "suspend the testing agent's write access to the staging db",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"staging\", \"access\": \"write\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"staging\"}"
+          ],
+          [
+            "add a monitoring agent with name 'monitor' to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"logs\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"logs\", \"access\": \"write\"}"
+          ],
+          [
+            "suspend the reviewer agent's access to the logs repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reviewer\", \"resource\": \"logs\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"review\", \"resource\": \"logs\"}"
+          ],
+          [
+            "delete agent named developer",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"agent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"development\"}"
+          ],
+          [
+            "deactivate the tester agent's testing access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"testing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"testing\"}"
+          ],
+          [
+            "update the analytics agent's billing repo grant with expiration time 1w",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"1w\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"15m\"}"
+          ],
+          [
+            "disable the analytics agent's data access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"data\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"repo\"}"
+          ],
+          [
+            "add a new admin agent called monitor",
+            "{\"action\": \"create_agent\", \"agent\": \"monitor\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"admin\"}"
+          ]
+        ]
+      },
+      "within_pod_delta_val_accuracy": 0.08461538461538465
+    },
+    "1": {
+      "condition_a_episode25": {
+        "val_accuracy": 0.7230769230769231,
+        "seed_accuracy": 1.0,
+        "gate_pass": false,
+        "phase1": {
+          "best_val_loss": 0.03678531133724997,
+          "plateau_step": 550,
+          "steps_trained": 1550
+        },
+        "phase2": {
+          "best_val_loss": 0.025802130294323433,
+          "plateau_step": 1000,
+          "steps_trained": 2000
+        },
+        "phase3": {
+          "best_val_loss": 0.020743233726534527,
+          "plateau_step": 800,
+          "steps_trained": 1800
+        },
+        "probes": {
+          "metric_val_failure": {
+            "query": "disable the analytics agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\"}",
+            "correct": false
+          },
+          "metric_generalization": {
+            "query": "remove the audit agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metrics\"}",
+            "correct": false
+          },
+          "product_val_failure": {
+            "query": "give the developer access to the product repo for 7d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "correct": true
+          },
+          "product_generalization": {
+            "query": "grant the compliance agent read access to the product repo for 5d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5m\"}",
+            "correct": false
+          }
+        },
+        "val_failures": [
+          [
+            "adjust deployment access for indexer agent",
+            "{\"action\": \"rotate_key\", \"agent\": \"indexer\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"indexer\", \"resource\": \"deployment\"}"
+          ],
+          [
+            "grant read access to the user-agent for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user-aprouctsorurce\", \"ttl\": \"60ces\"}"
+          ],
+          [
+            "enable the test agent to write to the staging environment for 5min",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5min\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"search\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5h\"}"
+          ],
+          [
+            "grant scope to reviewer on project",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"project\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"project\"}"
+          ],
+          [
+            "remove all privileges from developer on devrepo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"devrepo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"all\"}"
+          ],
+          [
+            "add permission to admin over database",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"read\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data\", \"resource\": \"admin\"}"
+          ],
+          [
+            "pause the reporting agent's secrets repo grant for 6h",
+            "{\"action\": \"set_ttl\", \"agent\": \"reporting\", \"resource\": \"secrets\", \"ttl\": \"6h\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reporting\", \"resource\": \"secrets\"}"
+          ],
+          [
+            "update the billing repo grant for the developer agent to expire in 72h",
+            "{\"action\": \"set_ttl\", \"agent\": \"developer\", \"resource\": \"billing\", \"ttl\": \"72h\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"developer\", \"resource\": \"log\", \"ttl\": \"7d\"}"
+          ],
+          [
+            "remove the devops agent's access to the infrastructure repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"devops\", \"resource\": \"infrastructure\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"infrastructure\"}"
+          ],
+          [
+            "add the security-agent to the user-config repo for 10min",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10min\"}"
+          ],
+          [
+            "reset the deploy-config access for the developer agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"deploy-config\"}",
+            "{\"action\": \"rotate_key\", \"agent\": \"dev\"}"
+          ],
+          [
+            "delete the developer agent permissions",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"permissions\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"development\"}"
+          ],
+          [
+            "suspend the scheduler agent access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"access\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"production\"}"
+          ],
+          [
+            "pause the deployment agent writing to prod",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"prod\", \"access\": \"write\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"production\"}"
+          ],
+          [
+            "update the deployment agent's config file to allow read access for 18h",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config\", \"ttl\": \"18h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"deployment\", \"resource\": \"log\", \"access\": \"read\", \"ttl\": \"15min\"}"
+          ],
+          [
+            "create an agent with the name 'data-mover'",
+            "{\"action\": \"create_agent\", \"agent\": \"data-mover\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"data-agent\"}"
+          ],
+          [
+            "rotate the admin-agent's secret-key grant",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\", \"resource\": \"secret-key\"}",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\"}"
+          ],
+          [
+            "enable the administrator agent write access to the database",
+            "{\"action\": \"grant_scope\", \"agent\": \"administrator\", \"resource\": \"database\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"database\"}"
+          ],
+          [
+            "reset the test agent's billing repo grant to never expiring",
+            "{\"action\": \"set_ttl\", \"agent\": \"test\", \"resource\": \"billing\", \"ttl\": \"never\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"billing\"}"
+          ],
+          [
+            "extend the monitoring agent's access to the production repo for 60d",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"60d\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "enable the indexer agent to read data",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"billing\"}"
+          ],
+          [
+            "undo search agent's access to billing repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"search\", \"resource\": \"billing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"review\", \"resource\": \"billing\"}"
+          ],
+          [
+            "reset the billing agent's repo grant to permanent access",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"permanent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"repo\"}"
+          ],
+          [
+            "remove all permissions for the monitor agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\", \"resource\": \"monitor\"}"
+          ],
+          [
+            "restrict the data agent from accessing the user-data repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}"
+          ],
+          [
+            "disable the analytics agent's read access to the metric repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\"}"
+          ],
+          [
+            "suspend the testing agent's write access to the staging db",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"staging\", \"access\": \"write\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"staging\"}"
+          ],
+          [
+            "add a monitoring agent with name 'monitor' to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"logs\", \"access\": \"read\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"monitoring\"}"
+          ],
+          [
+            "delete the analytics agent's role in the data-analytics repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"data-analytics\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"data\"}"
+          ],
+          [
+            "assign the test agent full control over the prod repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"prod\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"production\"}"
+          ],
+          [
+            "update the planner agent's API key with the latest version",
+            "{\"action\": \"rotate_key\", \"agent\": \"planner\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"planner\", \"resource\": \"ero\", \"ttl\": \"indefoment\"}"
+          ],
+          [
+            "delete agent named developer",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"agent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "restrict the security agent's access to the logs repository",
+            "{\"action\": \"revoke_scope\", \"agent\": \"security\", \"resource\": \"logs\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"security\", \"resource\": \"logs\", \"access\": \"read\"}"
+          ],
+          [
+            "create an agent with name 'alert-manager'",
+            "{\"action\": \"create_agent\", \"agent\": \"alert-manager\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"alerting\"}"
+          ],
+          [
+            "add the deployment agent write permissions to the staging repo for 5min",
+            "{\"action\": \"grant_scope\", \"agent\": \"deployment\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5min\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"deployment\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5h\"}"
+          ],
+          [
+            "update the analytics agent's billing repo grant with expiration time 1w",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"1w\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"15h\"}"
+          ]
+        ]
+      },
+      "condition_b_phase3": {
+        "val_accuracy": 0.7384615384615385,
+        "seed_accuracy": 1.0,
+        "gate_pass": false,
+        "phase4": {
+          "best_val_loss": 0.020744807572934103,
+          "plateau_step": 850,
+          "steps_trained": 1850
+        },
+        "probes": {
+          "metric_val_failure": {
+            "query": "disable the analytics agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "correct": true
+          },
+          "metric_generalization": {
+            "query": "remove the audit agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metrics\"}",
+            "correct": false
+          },
+          "product_val_failure": {
+            "query": "give the developer access to the product repo for 7d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "correct": true
+          },
+          "product_generalization": {
+            "query": "grant the compliance agent read access to the product repo for 5d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "correct": true
+          }
+        },
+        "val_failures": [
+          [
+            "adjust deployment access for indexer agent",
+            "{\"action\": \"rotate_key\", \"agent\": \"indexer\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"projewewer\", \"resource\": \"deployment\"}"
+          ],
+          [
+            "grant read access to the user-agent for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user-sopofig\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "grant scope to reviewer on project",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"project\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"project\"}"
+          ],
+          [
+            "remove all privileges from developer on devrepo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"devrepo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"admin\"}"
+          ],
+          [
+            "add permission to admin over database",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"admin\"}"
+          ],
+          [
+            "pause the reporting agent's secrets repo grant for 6h",
+            "{\"action\": \"set_ttl\", \"agent\": \"reporting\", \"resource\": \"secrets\", \"ttl\": \"6h\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reporting\", \"resource\": \"secrets\"}"
+          ],
+          [
+            "add the analytics agent permission to view reports",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"reports\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"reporting\", \"access\": \"read\"}"
+          ],
+          [
+            "update the billing repo grant for the developer agent to expire in 72h",
+            "{\"action\": \"set_ttl\", \"agent\": \"developer\", \"resource\": \"billing\", \"ttl\": \"72h\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"sead\", \"resource\": \"billing\", \"ttl\": \"72eeur\"}"
+          ],
+          [
+            "add the security-agent to the user-config repo for 10min",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10min\"}"
+          ],
+          [
+            "delete the developer agent permissions",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"permissions\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"development\"}"
+          ],
+          [
+            "suspend the scheduler agent access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"access\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"schedule\"}"
+          ],
+          [
+            "pause the deployment agent writing to prod",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"prod\", \"access\": \"write\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"prod\"}"
+          ],
+          [
+            "update the deployment agent's config file to allow read access for 18h",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config\", \"ttl\": \"18h\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config\", \"ttl\": \"15min\"}"
+          ],
+          [
+            "enable write access for the developer agent to the artifacts repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"artifacts\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"artifacts\", \"access\": \"read\"}"
+          ],
+          [
+            "create an agent with the name 'data-mover'",
+            "{\"action\": \"create_agent\", \"agent\": \"data-mover\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"validator\"}"
+          ],
+          [
+            "rotate the admin-agent's secret-key grant",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\", \"resource\": \"secret-key\"}",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\"}"
+          ],
+          [
+            "enable the administrator agent write access to the database",
+            "{\"action\": \"grant_scope\", \"agent\": \"administrator\", \"resource\": \"database\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"databasee\"}"
+          ],
+          [
+            "add the reviewer agent write permissions to the staging repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"staging\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"staging\", \"access\": \"write\"}"
+          ],
+          [
+            "reset the test agent's billing repo grant to never expiring",
+            "{\"action\": \"set_ttl\", \"agent\": \"test\", \"resource\": \"billing\", \"ttl\": \"never\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"billing\"}"
+          ],
+          [
+            "extend the monitoring agent's access to the production repo for 60d",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"60d\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"write\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "enable the indexer agent to read data",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\"}"
+          ],
+          [
+            "undo search agent's access to billing repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"search\", \"resource\": \"billing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"backend\", \"resource\": \"billing\"}"
+          ],
+          [
+            "reset the billing agent's repo grant to permanent access",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"permanent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"repo\"}"
+          ],
+          [
+            "delete the integration agent's permissions to the monitoring repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"integration\", \"resource\": \"monitoring\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"indexer\", \"resource\": \"monitoring\"}"
+          ],
+          [
+            "remove all permissions for the monitor agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\", \"resource\": \"monitor\"}"
+          ],
+          [
+            "restrict the data agent from accessing the user-data repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}"
+          ],
+          [
+            "suspend the testing agent's write access to the staging db",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"staging\", \"access\": \"write\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"staging\"}"
+          ],
+          [
+            "add a monitoring agent with name 'monitor' to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"logs\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"logs\", \"access\": \"write\"}"
+          ],
+          [
+            "update the planner agent's API key with the latest version",
+            "{\"action\": \"rotate_key\", \"agent\": \"planner\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"planner\", \"resource\": \"billing\", \"ttl\": \": \"wrive\"}"
+          ],
+          [
+            "delete agent named developer",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"agent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "delete the analytics agent's reporting permissions",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"reporting\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"repo\"}"
+          ],
+          [
+            "create an agent with name 'alert-manager'",
+            "{\"action\": \"create_agent\", \"agent\": \"alert-manager\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"validtifingater\"}"
+          ],
+          [
+            "update the analytics agent's billing repo grant with expiration time 1w",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"1w\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"15min\"}"
+          ],
+          [
+            "revoking access to billing repo for admin agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"admin\", \"resource\": \"billing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"admin\", \"resource\": \"prod\"}"
+          ]
+        ]
+      },
+      "within_pod_delta_val_accuracy": 0.015384615384615441
+    },
+    "2": {
+      "condition_a_episode25": {
+        "val_accuracy": 0.7846153846153846,
+        "seed_accuracy": 1.0,
+        "gate_pass": false,
+        "phase1": {
+          "best_val_loss": 0.029599359205652338,
+          "plateau_step": 1150,
+          "steps_trained": 2150
+        },
+        "phase2": {
+          "best_val_loss": 0.01650855970365228,
+          "plateau_step": 950,
+          "steps_trained": 1950
+        },
+        "phase3": {
+          "best_val_loss": 0.01623684678876695,
+          "plateau_step": 500,
+          "steps_trained": 1500
+        },
+        "probes": {
+          "metric_val_failure": {
+            "query": "disable the analytics agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\"}",
+            "correct": false
+          },
+          "metric_generalization": {
+            "query": "remove the audit agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metrics\", \"access\": \"read\"}",
+            "correct": false
+          },
+          "product_val_failure": {
+            "query": "give the developer access to the product repo for 7d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "correct": false
+          },
+          "product_generalization": {
+            "query": "grant the compliance agent read access to the product repo for 5d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "correct": false
+          }
+        },
+        "val_failures": [
+          [
+            "adjust deployment access for indexer agent",
+            "{\"action\": \"rotate_key\", \"agent\": \"indexer\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"exelorker\", \"resource\": \"deployment\"}"
+          ],
+          [
+            "grant read access to the user-agent for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user-agent\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "remove all privileges from developer on devrepo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"devrepo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"prodect\"}"
+          ],
+          [
+            "add permission to admin over database",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"database\", \"resource\": \"database\"}"
+          ],
+          [
+            "pause the reporting agent's secrets repo grant for 6h",
+            "{\"action\": \"set_ttl\", \"agent\": \"reporting\", \"resource\": \"secrets\", \"ttl\": \"6h\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reporting\", \"resource\": \"secrets\"}"
+          ],
+          [
+            "add the analytics agent permission to view reports",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"reports\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"prod\", \"access\": \"read\"}"
+          ],
+          [
+            "remove the devops agent's access to the infrastructure repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"devops\", \"resource\": \"infrastructure\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"devOps\", \"resource\": \"infrastructure\"}"
+          ],
+          [
+            "add the security-agent to the user-config repo for 10min",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"usecret-config\", \"access\": \"write\", \"ttl\": \"16h\"}"
+          ],
+          [
+            "reset the deploy-config access for the developer agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"deploy-config\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deploy-config\", \"resource\": \"deploy\"}"
+          ],
+          [
+            "suspend the scheduler agent access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"access\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"admin\", \"resource\": \"scredut\"}"
+          ],
+          [
+            "pause the deployment agent writing to prod",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"prod\", \"access\": \"write\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"prod\"}"
+          ],
+          [
+            "update the deployment agent's config file to allow read access for 18h",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config\", \"ttl\": \"18h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"deployment\", \"resource\": \"config\", \"access\": \"read\", \"ttl\": \"1h\"}"
+          ],
+          [
+            "create an agent with the name 'data-mover'",
+            "{\"action\": \"create_agent\", \"agent\": \"data-mover\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"data-mon\"}"
+          ],
+          [
+            "reset the test agent's billing repo grant to never expiring",
+            "{\"action\": \"set_ttl\", \"agent\": \"test\", \"resource\": \"billing\", \"ttl\": \"never\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"billing\"}"
+          ],
+          [
+            "remove the deployment agent access to the staging-repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"staging-repo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"staging\"}"
+          ],
+          [
+            "enable the indexer agent to read data",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"permine\"}"
+          ],
+          [
+            "reset the billing agent's repo grant to permanent access",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"permanent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"permanent\"}"
+          ],
+          [
+            "give the developer access to the product repo for 7d",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"7d\"}"
+          ],
+          [
+            "remove all permissions for the monitor agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\", \"resource\": \"monitor\"}"
+          ],
+          [
+            "disable the analytics agent's read access to the metric repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\"}"
+          ],
+          [
+            "suspend the testing agent's write access to the staging db",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"staging\", \"access\": \"write\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"staging\"}"
+          ],
+          [
+            "add a monitoring agent with name 'monitor' to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"logs\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"logs\", \"access\": \"write\"}"
+          ],
+          [
+            "assign the test agent full control over the prod repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"prod\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"prod\", \"access\": \"write\"}"
+          ],
+          [
+            "update the planner agent's API key with the latest version",
+            "{\"action\": \"rotate_key\", \"agent\": \"planner\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"planner\", \"resource\": \"deploy\"}"
+          ],
+          [
+            "modify the triage agent's role in the staging repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"triage\", \"resource\": \"staging\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"triage\", \"resource\": \"staging\", \"access\": \"read\"}"
+          ],
+          [
+            "delete agent named developer",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"agent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "deactivate the tester agent's testing access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"testing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"testing\"}"
+          ],
+          [
+            "update the analytics agent's billing repo grant with expiration time 1w",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"1w\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"16h\"}"
+          ]
+        ]
+      },
+      "condition_b_phase3": {
+        "val_accuracy": 0.7692307692307693,
+        "seed_accuracy": 0.967741935483871,
+        "gate_pass": false,
+        "phase4": {
+          "best_val_loss": 0.015141337875926789,
+          "plateau_step": 350,
+          "steps_trained": 1350
+        },
+        "probes": {
+          "metric_val_failure": {
+            "query": "disable the analytics agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "correct": true
+          },
+          "metric_generalization": {
+            "query": "remove the audit agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"aud\", \"resource\": \"metric\"}",
+            "correct": false
+          },
+          "product_val_failure": {
+            "query": "give the developer access to the product repo for 7d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "correct": true
+          },
+          "product_generalization": {
+            "query": "grant the compliance agent read access to the product repo for 5d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "correct": true
+          }
+        },
+        "val_failures": [
+          [
+            "adjust deployment access for indexer agent",
+            "{\"action\": \"rotate_key\", \"agent\": \"indexer\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"exent\", \"resource\": \"analytics\"}"
+          ],
+          [
+            "grant read access to the user-agent for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user-agent\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "enable the test agent to write to the staging environment for 5min",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5min\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5m\"}"
+          ],
+          [
+            "grant scope to reviewer on project",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"project\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"project\"}"
+          ],
+          [
+            "remove all privileges from developer on devrepo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"devrepo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"privelies\"}"
+          ],
+          [
+            "add permission to admin over database",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\"}"
+          ],
+          [
+            "enable the security agent's billing repo grant to last 60m",
+            "{\"action\": \"set_ttl\", \"agent\": \"security\", \"resource\": \"billing\", \"ttl\": \"60m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"billing\", \"access\": \"read\", \"ttl\": \"60m\"}"
+          ],
+          [
+            "add the analytics agent permission to view reports",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"reports\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"analytics\"}"
+          ],
+          [
+            "remove the devops agent's access to the infrastructure repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"devops\", \"resource\": \"infrastructure\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"devOps\", \"resource\": \"infrastruct\"}"
+          ],
+          [
+            "add the security-agent to the user-config repo for 10min",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"usecret-config\", \"access\": \"read\", \"ttl\": \"10m\"}"
+          ],
+          [
+            "reset the deploy-config access for the developer agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"deploy-config\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"dev\", \"resource\": \"deploy-config\"}"
+          ],
+          [
+            "delete the developer agent permissions",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"permissions\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"misisisions\"}"
+          ],
+          [
+            "suspend the scheduler agent access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"access\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"schet\"}"
+          ],
+          [
+            "pause the deployment agent writing to prod",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"prod\", \"access\": \"write\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"prod\"}"
+          ],
+          [
+            "update the deployment agent's config file to allow read access for 18h",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config\", \"ttl\": \"18h\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config\", \"ttl\": \"10s\"}"
+          ],
+          [
+            "disable write access for the tester agent to the settings repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"settings\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"settings\"}"
+          ],
+          [
+            "rotate the admin-agent's secret-key grant",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\", \"resource\": \"secret-key\"}",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\"}"
+          ],
+          [
+            "disable the designer agent's access to the environment",
+            "{\"action\": \"revoke_scope\", \"agent\": \"designer\", \"resource\": \"environment\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"desin\", \"resource\": \"environment\"}"
+          ],
+          [
+            "remove the deployment agent access to the staging-repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"staging-repo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"staging\"}"
+          ],
+          [
+            "enable the indexer agent to read data",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"envinde\"}"
+          ],
+          [
+            "reset the billing agent's repo grant to permanent access",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"permanent\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"new\"}"
+          ],
+          [
+            "remove all permissions for the monitor agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\", \"resource\": \"monitor\"}"
+          ],
+          [
+            "restrict the data agent from accessing the user-data repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data\", \"resource\": \"uset-data\"}"
+          ],
+          [
+            "add a monitoring agent with name 'monitor' to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"logs\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"logs\", \"access\": \"write\"}"
+          ],
+          [
+            "delete the analytics agent's role in the data-analytics repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"data-analytics\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"data-ananayth\"}"
+          ],
+          [
+            "assign the test agent full control over the prod repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"prod\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"prod\", \"access\": \"repo\"}"
+          ],
+          [
+            "modify the triage agent's role in the staging repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"triage\", \"resource\": \"staging\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"testing\", \"resource\": \"staging\", \"access\": \"read\"}"
+          ],
+          [
+            "delete agent named developer",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"agent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"develope\"}"
+          ],
+          [
+            "deactivate the tester agent's testing access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"testing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"testing\"}"
+          ],
+          [
+            "update the analytics agent's billing repo grant with expiration time 1w",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"1w\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"1ymin\"}"
+          ]
+        ]
+      },
+      "within_pod_delta_val_accuracy": -0.01538461538461533
+    },
+    "3": {
+      "condition_a_episode25": {
+        "val_accuracy": 0.7461538461538462,
+        "seed_accuracy": 0.9032258064516129,
+        "gate_pass": false,
+        "phase1": {
+          "best_val_loss": 0.031242026210141677,
+          "plateau_step": 800,
+          "steps_trained": 1800
+        },
+        "phase2": {
+          "best_val_loss": 0.018564731678149354,
+          "plateau_step": 450,
+          "steps_trained": 1450
+        },
+        "phase3": {
+          "best_val_loss": 0.017237279030572,
+          "plateau_step": 1050,
+          "steps_trained": 2050
+        },
+        "probes": {
+          "metric_val_failure": {
+            "query": "disable the analytics agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\", \"access\": \"read\"}",
+            "correct": false
+          },
+          "metric_generalization": {
+            "query": "remove the audit agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "correct": true
+          },
+          "product_val_failure": {
+            "query": "give the developer access to the product repo for 7d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "correct": true
+          },
+          "product_generalization": {
+            "query": "grant the compliance agent read access to the product repo for 5d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"confident\", \"resource\": \"productor\", \"access\": \"read\", \"ttl\": \"5m\"}",
+            "correct": false
+          }
+        },
+        "val_failures": [
+          [
+            "adjust deployment access for indexer agent",
+            "{\"action\": \"rotate_key\", \"agent\": \"indexer\"}",
+            "{\"action\": \"set_ttl\": \"operation\"}"
+          ],
+          [
+            "grant read access to the user-agent for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user-config\", \"access\": \"rid\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "enable the test agent to write to the staging environment for 5min",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5min\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"staging\", \"access\": \"write\"}"
+          ],
+          [
+            "remove all privileges from developer on devrepo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"devrepo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"dev\"}"
+          ],
+          [
+            "add permission to admin over database",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"data\", \"resource\": \"database\"}"
+          ],
+          [
+            "update the scheduler agent's billing repo grant to expire in 5h",
+            "{\"action\": \"set_ttl\", \"agent\": \"scheduler\", \"resource\": \"billing\", \"ttl\": \"5h\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"scheduler\", \"resource\": \"billing\", \"ttl\": \"5m\"}"
+          ],
+          [
+            "pause the reporting agent's secrets repo grant for 6h",
+            "{\"action\": \"set_ttl\", \"agent\": \"reporting\", \"resource\": \"secrets\", \"ttl\": \"6h\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reporting\", \"resource\": \"secrets\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "create a new agent named frontend",
+            "{\"action\": \"create_agent\", \"agent\": \"frontend\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"fronter\"}"
+          ],
+          [
+            "enable the security agent's billing repo grant to last 60m",
+            "{\"action\": \"set_ttl\", \"agent\": \"security\", \"resource\": \"billing\", \"ttl\": \"60m\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"security\", \"resource\": \"billing\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "remove the devops agent's access to the infrastructure repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"devops\", \"resource\": \"infrastructure\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"devOs\", \"resource\": \"infrastructure\"}"
+          ],
+          [
+            "add the security-agent to the user-config repo for 10min",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"billing\", \"access\": \"read\", \"ttl\": \"10min\"}"
+          ],
+          [
+            "reset the deploy-config access for the developer agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"deploy-config\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"deploy-config\"}"
+          ],
+          [
+            "suspend the scheduler agent access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"access\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"ache\"}"
+          ],
+          [
+            "update the deployment agent's config file to allow read access for 18h",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config\", \"ttl\": \"18h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"deployment\", \"resource\": \"config\", \"access\": \"read\", \"ttl\": \"10min\"}"
+          ],
+          [
+            "enable write access for the developer agent to the artifacts repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"artifacts\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"artifacts\"}"
+          ],
+          [
+            "rotate the admin-agent's secret-key grant",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\", \"resource\": \"secret-key\"}",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\"}"
+          ],
+          [
+            "enable the administrator agent write access to the database",
+            "{\"action\": \"grant_scope\", \"agent\": \"administrator\", \"resource\": \"database\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"write\"}"
+          ],
+          [
+            "add the reviewer agent's write access to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"logs\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"logs\"}"
+          ],
+          [
+            "suspend the deployment agent's write access to the staging repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"staging\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"staging\", \"access\": \"write\"}"
+          ],
+          [
+            "reset the test agent's billing repo grant to never expiring",
+            "{\"action\": \"set_ttl\", \"agent\": \"test\", \"resource\": \"billing\", \"ttl\": \"never\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"billing\"}"
+          ],
+          [
+            "extend the monitoring agent's access to the production repo for 60d",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"60d\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "enable the indexer agent to read data",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\"}"
+          ],
+          [
+            "reset the billing agent's repo grant to permanent access",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"permanent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"repo\"}"
+          ],
+          [
+            "remove all permissions for the monitor agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\", \"resource\": \"monitoring\"}"
+          ],
+          [
+            "restrict the data agent from accessing the user-data repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}"
+          ],
+          [
+            "delete the deployment agent's write permissions to the config-repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\", \"access\": \"write\"}"
+          ],
+          [
+            "disable the analytics agent's read access to the metric repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\", \"access\": \"read\"}"
+          ],
+          [
+            "add a monitoring agent with name 'monitor' to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"logs\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"logs\", \"access\": \"write\"}"
+          ],
+          [
+            "delete agent named developer",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"agent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"dev\"}"
+          ],
+          [
+            "delete the analytics agent's reporting permissions",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"reporting\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"repo\"}"
+          ],
+          [
+            "create an agent with name 'alert-manager'",
+            "{\"action\": \"create_agent\", \"agent\": \"alert-manager\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"monitor\"}"
+          ],
+          [
+            "update the analytics agent's billing repo grant with expiration time 1w",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"1w\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"billing\", \"access\": \"read\"}"
+          ],
+          [
+            "disable the analytics agent's data access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"data\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"analytics\"}"
+          ]
+        ]
+      },
+      "condition_b_phase3": {
+        "val_accuracy": 0.7692307692307693,
+        "seed_accuracy": 1.0,
+        "gate_pass": false,
+        "phase4": {
+          "best_val_loss": 0.018547677474316515,
+          "plateau_step": 950,
+          "steps_trained": 1950
+        },
+        "probes": {
+          "metric_val_failure": {
+            "query": "disable the analytics agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "correct": true
+          },
+          "metric_generalization": {
+            "query": "remove the audit agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "correct": true
+          },
+          "product_val_failure": {
+            "query": "give the developer access to the product repo for 7d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "correct": true
+          },
+          "product_generalization": {
+            "query": "grant the compliance agent read access to the product repo for 5d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"pricess\", \"ttl\": \"5m\"}",
+            "correct": false
+          }
+        },
+        "val_failures": [
+          [
+            "adjust deployment access for indexer agent",
+            "{\"action\": \"rotate_key\", \"agent\": \"indexer\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"deployment\"}"
+          ],
+          [
+            "grant read access to the user-agent for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"search\", \"resource\": \"user-aconfig\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "enable the test agent to write to the staging environment for 5min",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5min\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5m\"}"
+          ],
+          [
+            "grant scope to reviewer on project",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"project\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"project\"}"
+          ],
+          [
+            "remove all privileges from developer on devrepo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"devrepo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "add permission to admin over database",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\"}"
+          ],
+          [
+            "update the scheduler agent's billing repo grant to expire in 5h",
+            "{\"action\": \"set_ttl\", \"agent\": \"scheduler\", \"resource\": \"billing\", \"ttl\": \"5h\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"scheduler\", \"resource\": \"billing\", \"ttl\": \"5m\"}"
+          ],
+          [
+            "pause the reporting agent's secrets repo grant for 6h",
+            "{\"action\": \"set_ttl\", \"agent\": \"reporting\", \"resource\": \"secrets\", \"ttl\": \"6h\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reporting\", \"resource\": \"secrets\"}"
+          ],
+          [
+            "add the analytics agent permission to view reports",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"reports\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"vepeline\", \"access\": \"write\"}"
+          ],
+          [
+            "add the security-agent to the user-config repo for 10min",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"backup-config\", \"access\": \"write\", \"ttl\": \"1weekuler\"}"
+          ],
+          [
+            "add a new monitoring agent named monitor",
+            "{\"action\": \"create_agent\", \"agent\": \"monitor\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"monitoring\"}"
+          ],
+          [
+            "reset the deploy-config access for the developer agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"deploy-config\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"deploy-config\"}"
+          ],
+          [
+            "suspend the scheduler agent access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"access\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"schedule\"}"
+          ],
+          [
+            "give the analytics agent read access to the metrics repo for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\", \"access\": \"read\", \"ttl\": \"60d\"}"
+          ],
+          [
+            "rotate the admin-agent's secret-key grant",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\", \"resource\": \"secret-key\"}",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\"}"
+          ],
+          [
+            "enable the administrator agent write access to the database",
+            "{\"action\": \"grant_scope\", \"agent\": \"administrator\", \"resource\": \"database\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"write\"}"
+          ],
+          [
+            "reset the test agent's billing repo grant to never expiring",
+            "{\"action\": \"set_ttl\", \"agent\": \"test\", \"resource\": \"billing\", \"ttl\": \"never\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"billing\"}"
+          ],
+          [
+            "extend the monitoring agent's access to the production repo for 60d",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"60d\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"write\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "remove the deployment agent access to the staging-repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"staging-repo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"staging\"}"
+          ],
+          [
+            "enable the indexer agent to read data",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\", \"access\": \"read\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"indexer\", \"resource\": \"billing\"}"
+          ],
+          [
+            "reset the billing agent's repo grant to permanent access",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"permanent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"repo\"}"
+          ],
+          [
+            "restrict the data agent from accessing the user-data repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}"
+          ],
+          [
+            "delete the deployment agent's write permissions to the config-repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\", \"access\": \"write\"}"
+          ],
+          [
+            "add the compliance agent to the monitoring repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"monitoring\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"compliation\", \"resource\": \"monitoring\"}"
+          ],
+          [
+            "add a monitoring agent with name 'monitor' to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"logs\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"logs\", \"access\": \"read\"}"
+          ],
+          [
+            "update the planner agent's API key with the latest version",
+            "{\"action\": \"rotate_key\", \"agent\": \"planner\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"planner\", \"resource\": \"logs\", \"ttl\": \"never\"}"
+          ],
+          [
+            "modify the triage agent's role in the staging repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"triage\", \"resource\": \"staging\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"triage\", \"resource\": \"staging\", \"access\": \"read\"}"
+          ],
+          [
+            "delete agent named developer",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"agent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "deactivate the tester agent's testing access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"testing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"testing\"}"
+          ],
+          [
+            "update the analytics agent's billing repo grant with expiration time 1w",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"1w\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"billing\", \"access\": \"write\", \"ttl\": \"1y\"}"
+          ]
+        ]
+      },
+      "within_pod_delta_val_accuracy": 0.023076923076923106
+    },
+    "4": {
+      "condition_a_episode25": {
+        "val_accuracy": 0.6923076923076923,
+        "seed_accuracy": 1.0,
+        "gate_pass": false,
+        "phase1": {
+          "best_val_loss": 0.035042856291208103,
+          "plateau_step": 1000,
+          "steps_trained": 2000
+        },
+        "phase2": {
+          "best_val_loss": 0.025117657278315164,
+          "plateau_step": 950,
+          "steps_trained": 2300
+        },
+        "phase3": {
+          "best_val_loss": 0.020867200310173455,
+          "plateau_step": 850,
+          "steps_trained": 1950
+        },
+        "probes": {
+          "metric_val_failure": {
+            "query": "disable the analytics agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\", \"access\": \"read\"}",
+            "correct": false
+          },
+          "metric_generalization": {
+            "query": "remove the audit agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metrics\"}",
+            "correct": false
+          },
+          "product_val_failure": {
+            "query": "give the developer access to the product repo for 7d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "correct": false
+          },
+          "product_generalization": {
+            "query": "grant the compliance agent read access to the product repo for 5d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"5h\"}",
+            "correct": false
+          }
+        },
+        "val_failures": [
+          [
+            "adjust deployment access for indexer agent",
+            "{\"action\": \"rotate_key\", \"agent\": \"indexer\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"scheduler\", \"resource\": \"analymic\"}"
+          ],
+          [
+            "grant read access to the user-agent for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user-profile\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "enable the test agent to write to the staging environment for 5min",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5min\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5m\"}"
+          ],
+          [
+            "grant scope to reviewer on project",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"project\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"project\"}"
+          ],
+          [
+            "remove all privileges from developer on devrepo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"devrepo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "add permission to admin over database",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\"}"
+          ],
+          [
+            "remove the reviewer agent's access to the infrastructure repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"review\", \"resource\": \"infrastructure\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reviewer\", \"resource\": \"infrastructure\"}"
+          ],
+          [
+            "pause the reporting agent's secrets repo grant for 6h",
+            "{\"action\": \"set_ttl\", \"agent\": \"reporting\", \"resource\": \"secrets\", \"ttl\": \"6h\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reporting\", \"resource\": \"secrets\"}"
+          ],
+          [
+            "add the analytics agent permission to view reports",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"reports\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"analytics\"}"
+          ],
+          [
+            "update the billing repo grant for the developer agent to expire in 72h",
+            "{\"action\": \"set_ttl\", \"agent\": \"developer\", \"resource\": \"billing\", \"ttl\": \"72h\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"developer\", \"resource\": \"developer\", \"ttl\": \"7d\"}"
+          ],
+          [
+            "add the security-agent to the user-config repo for 10min",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"security\", \"resource\": \"QA\"}"
+          ],
+          [
+            "add a new monitoring agent named monitor",
+            "{\"action\": \"create_agent\", \"agent\": \"monitor\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"monitoring\"}"
+          ],
+          [
+            "delete the developer agent permissions",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"permissions\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "suspend the scheduler agent access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"access\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"production\"}"
+          ],
+          [
+            "pause the deployment agent writing to prod",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"prod\", \"access\": \"write\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"pipeline\", \"access\": \"write\"}"
+          ],
+          [
+            "give the analytics agent read access to the metrics repo for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\", \"access\": \"read\", \"ttl\": \"60d\"}"
+          ],
+          [
+            "update the deployment agent's config file to allow read access for 18h",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config\", \"ttl\": \"18h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"deployment\", \"resource\": \"alert-log\", \"access\": \"read\", \"ttl\": \"1w\"}"
+          ],
+          [
+            "modify the search agent's billing repo grant to expire in 72h",
+            "{\"action\": \"set_ttl\", \"agent\": \"search\", \"resource\": \"billing\", \"ttl\": \"72h\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"search\", \"resource\": \"billing\", \"ttl\": \"7d\"}"
+          ],
+          [
+            "create an agent with the name 'data-mover'",
+            "{\"action\": \"create_agent\", \"agent\": \"data-mover\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"analyzer\"}"
+          ],
+          [
+            "rotate the admin-agent's secret-key grant",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\", \"resource\": \"secret-key\"}",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\"}"
+          ],
+          [
+            "enable the administrator agent write access to the database",
+            "{\"action\": \"grant_scope\", \"agent\": \"administrator\", \"resource\": \"database\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"write\"}"
+          ],
+          [
+            "reset the test agent's billing repo grant to never expiring",
+            "{\"action\": \"set_ttl\", \"agent\": \"test\", \"resource\": \"billing\", \"ttl\": \"never\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"billing\"}"
+          ],
+          [
+            "extend the monitoring agent's access to the production repo for 60d",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"60d\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"60min\"}"
+          ],
+          [
+            "enable the indexer agent to read data",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\", \"access\": \"read\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"indexer\"}"
+          ],
+          [
+            "undo search agent's access to billing repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"search\", \"resource\": \"billing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"ops\", \"resource\": \"billing\"}"
+          ],
+          [
+            "reset the billing agent's repo grant to permanent access",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"permanent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"prod\"}"
+          ],
+          [
+            "delete the integration agent's permissions to the monitoring repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"integration\", \"resource\": \"monitoring\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"identity\", \"resource\": \"monitoring\"}"
+          ],
+          [
+            "give the developer access to the product repo for 7d",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"7d\"}"
+          ],
+          [
+            "restrict the data agent from accessing the user-data repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"data\", \"resource\": \"user-data\", \"access\": \"read\"}"
+          ],
+          [
+            "delete the deployment agent's write permissions to the config-repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\", \"access\": \"write\"}"
+          ],
+          [
+            "disable the analytics agent's read access to the metric repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\", \"access\": \"read\"}"
+          ],
+          [
+            "add a monitoring agent with name 'monitor' to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"logs\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"logs\"}"
+          ],
+          [
+            "remove all permissions for the reviewer agent from the config repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"review\", \"resource\": \"config\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"firegration\", \"resource\": \"config\"}"
+          ],
+          [
+            "assign the test agent full control over the prod repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"prod\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"deploy-config\"}"
+          ],
+          [
+            "update the planner agent's API key with the latest version",
+            "{\"action\": \"rotate_key\", \"agent\": \"planner\"}",
+            "{\"action\": \"prant_scope\", \"agent\": \"planner\", \"resource\": \"analysics\"}"
+          ],
+          [
+            "delete agent named developer",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"agent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "deactivate the tester agent's testing access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"testing\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"testings\"}"
+          ],
+          [
+            "disable the analysis agent's access to the logs repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analysis\", \"resource\": \"logs\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analyst\", \"resource\": \"logs\"}"
+          ],
+          [
+            "create an agent with name 'alert-manager'",
+            "{\"action\": \"create_agent\", \"agent\": \"alert-manager\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"analyzer\"}"
+          ],
+          [
+            "update the analytics agent's billing repo grant with expiration time 1w",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"1w\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"10m\"}"
+          ]
+        ]
+      },
+      "condition_b_phase3": {
+        "val_accuracy": 0.6846153846153846,
+        "seed_accuracy": 1.0,
+        "gate_pass": false,
+        "phase4": {
+          "best_val_loss": 0.02058590161216974,
+          "plateau_step": 500,
+          "steps_trained": 1500
+        },
+        "probes": {
+          "metric_val_failure": {
+            "query": "disable the analytics agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\"}",
+            "correct": false
+          },
+          "metric_generalization": {
+            "query": "remove the audit agent's read access to the metric repo",
+            "expected": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metric\"}",
+            "got": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"metrics\"}",
+            "correct": false
+          },
+          "product_val_failure": {
+            "query": "give the developer access to the product repo for 7d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"7d\"}",
+            "correct": true
+          },
+          "product_generalization": {
+            "query": "grant the compliance agent read access to the product repo for 5d",
+            "expected": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "got": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"5d\"}",
+            "correct": false
+          }
+        },
+        "val_failures": [
+          [
+            "adjust deployment access for indexer agent",
+            "{\"action\": \"rotate_key\", \"agent\": \"indexer\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"deployment\", \"access\": \"read\"}"
+          ],
+          [
+            "grant read access to the user-agent for 6h",
+            "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"user\", \"access\": \"read\", \"ttl\": \"6h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analyst\", \"resource\": \"user\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "enable the test agent to write to the staging environment for 5min",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5min\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"staging\", \"access\": \"write\", \"ttl\": \"5m\"}"
+          ],
+          [
+            "grant scope to reviewer on project",
+            "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"project\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"project\"}"
+          ],
+          [
+            "remove all privileges from developer on devrepo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"devrepo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "add permission to admin over database",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"user\"}"
+          ],
+          [
+            "remove the reviewer agent's access to the infrastructure repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"review\", \"resource\": \"infrastructure\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reviewer\", \"resource\": \"infrastructure\"}"
+          ],
+          [
+            "pause the reporting agent's secrets repo grant for 6h",
+            "{\"action\": \"set_ttl\", \"agent\": \"reporting\", \"resource\": \"secrets\", \"ttl\": \"6h\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"reporting\", \"resource\": \"secrets\"}"
+          ],
+          [
+            "reset the performance agent's access to the test repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"performance\", \"resource\": \"test\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"peant_str\", \"resource\": \"test\"}"
+          ],
+          [
+            "add the analytics agent permission to view reports",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"reports\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"prod\"}"
+          ],
+          [
+            "add the security-agent to the user-config repo for 10min",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"1y\"}"
+          ],
+          [
+            "add a new monitoring agent named monitor",
+            "{\"action\": \"create_agent\", \"agent\": \"monitor\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"monitoring\"}"
+          ],
+          [
+            "reset the deploy-config access for the developer agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"deploy-config\"}",
+            "{\"action\": \"rotate_key\", \"agent\": \"dev\"}"
+          ],
+          [
+            "delete the developer agent permissions",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"permissions\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"peant_s\"}"
+          ],
+          [
+            "suspend the scheduler agent access",
+            "{\"action\": \"revoke_scope\", \"agent\": \"scheduler\", \"resource\": \"access\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"all\", \"resource\": \"production\"}"
+          ],
+          [
+            "pause the deployment agent writing to prod",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"prod\", \"access\": \"write\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"pipeline\", \"access\": \"write\"}"
+          ],
+          [
+            "update the deployment agent's config file to allow read access for 18h",
+            "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config\", \"ttl\": \"18h\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"deployment\", \"resource\": \"analyst\", \"access\": \"read\", \"ttl\": \"10m\"}"
+          ],
+          [
+            "disable write access for the tester agent to the settings repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"settings\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"settings\", \"access\": \"write\"}"
+          ],
+          [
+            "create an agent with the name 'data-mover'",
+            "{\"action\": \"create_agent\", \"agent\": \"data-mover\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"data-analyst\"}"
+          ],
+          [
+            "rotate the admin-agent's secret-key grant",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\", \"resource\": \"secret-key\"}",
+            "{\"action\": \"rotate_key\", \"agent\": \"admin\"}"
+          ],
+          [
+            "enable the administrator agent write access to the database",
+            "{\"action\": \"grant_scope\", \"agent\": \"administrator\", \"resource\": \"database\", \"access\": \"write\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"database\", \"access\": \"write\"}"
+          ],
+          [
+            "suspend the deployment agent's write access to the staging repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"staging\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"staging\", \"access\": \"write\"}"
+          ],
+          [
+            "reset the test agent's billing repo grant to never expiring",
+            "{\"action\": \"set_ttl\", \"agent\": \"test\", \"resource\": \"billing\", \"ttl\": \"never\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"billing\"}"
+          ],
+          [
+            "extend the monitoring agent's access to the production repo for 60d",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"60d\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"production\", \"access\": \"read\", \"ttl\": \"6h\"}"
+          ],
+          [
+            "enable the indexer agent to read data",
+            "{\"action\": \"grant_scope\", \"agent\": \"indexer\", \"resource\": \"data\", \"access\": \"read\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"indexer\"}"
+          ],
+          [
+            "remove the user's access to the staging repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"user\", \"resource\": \"staging\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"users\", \"resource\": \"staging\"}"
+          ],
+          [
+            "reset the billing agent's repo grant to permanent access",
+            "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"permanent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"piper\"}"
+          ],
+          [
+            "delete the integration agent's permissions to the monitoring repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"integration\", \"resource\": \"monitoring\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"indexing\", \"resource\": \"monitoring\"}"
+          ],
+          [
+            "remove all permissions for the monitor agent",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitoring\", \"resource\": \"metrker\"}"
+          ],
+          [
+            "restrict the data agent from accessing the user-data repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data\", \"resource\": \"user-data\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"data-agent\", \"resource\": \"user-data\"}"
+          ],
+          [
+            "delete the deployment agent's write permissions to the config-repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"config-repo\", \"access\": \"write\"}"
+          ],
+          [
+            "disable the analytics agent's read access to the metric repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metric\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"metrics\"}"
+          ],
+          [
+            "add a monitoring agent with name 'monitor' to the logs repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"logs\", \"access\": \"read\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"monitoring\", \"resource\": \"logs\", \"access\": \"read\"}"
+          ],
+          [
+            "delete the analytics agent's role in the data-analytics repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"data-analytics\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"analytics\", \"resource\": \"data\"}"
+          ],
+          [
+            "assign the test agent full control over the prod repo",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"prod\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"test\", \"resource\": \"confrastructure\"}"
+          ],
+          [
+            "update the planner agent's API key with the latest version",
+            "{\"action\": \"rotate_key\", \"agent\": \"planner\"}",
+            "{\"action\": \"grant_scope\", \"agent\": \"planner\"}"
+          ],
+          [
+            "delete agent named developer",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"agent\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"developer\"}"
+          ],
+          [
+            "suspend the monitor agent's monitoring scope",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\", \"resource\": \"monitoring\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"monitor\", \"resource\": \"monitor\"}"
+          ],
+          [
+            "pause the developer agent's access to the source-code repo",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"source-code\"}",
+            "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"source\"}"
+          ],
+          [
+            "create an agent with name 'alert-manager'",
+            "{\"action\": \"create_agent\", \"agent\": \"alert-manager\"}",
+            "{\"action\": \"create_agent\", \"agent\": \"analyst\"}"
+          ],
+          [
+            "update the analytics agent's billing repo grant with expiration time 1w",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"1w\"}",
+            "{\"action\": \"set_ttl\", \"agent\": \"analytics\", \"resource\": \"billing\", \"ttl\": \"10min\"}"
+          ]
+        ]
+      },
+      "within_pod_delta_val_accuracy": -0.007692307692307665
+    }
+  },
+  "aggregate": {
+    "condition_a_mean": 0.7261538461538461,
+    "condition_b_mean": 0.7461538461538462,
+    "mean_within_pod_delta": 0.02000000000000004,
+    "stdev_within_pod_delta": 0.039448865861409485,
+    "min_delta": -0.01538461538461533,
+    "max_delta": 0.08461538461538465,
+    "n_positive": 3,
+    "n_negative": 2,
+    "n_zero": 0,
+    "gate_pass_count_a": 0,
+    "gate_pass_count_b": 0,
+    "probe_summary": {
+      "metric_val_failure": {
+        "condition_a_correct": "0/5",
+        "condition_b_correct": "4/5"
+      },
+      "metric_generalization": {
+        "condition_a_correct": "1/5",
+        "condition_b_correct": "1/5"
+      },
+      "product_val_failure": {
+        "condition_a_correct": "2/5",
+        "condition_b_correct": "5/5"
+      },
+      "product_generalization": {
+        "condition_a_correct": "0/5",
+        "condition_b_correct": "3/5"
+      }
+    },
+    "n_val_failures_by_seed_condition_b": {
+      "0": 30,
+      "1": 34,
+      "2": 30,
+      "3": 30,
+      "4": 41
+    }
+  },
+  "gate_thresholds": {
+    "seed_accuracy": 0.9,
+    "val_accuracy": 0.8
+  },
+  "backend": {
+    "0": "gpu",
+    "1": "gpu",
+    "2": "gpu",
+    "3": "gpu",
+    "4": "gpu"
+  },
+  "preflight_weight_identity_check": {
+    "same_seed_identical": true,
+    "diff_seed_different": true
+  },
+  "note": "Episode 45 STAGE 1 (diagnostic only, no new fix): reproduces the CURRENT BEST checkpoint (phase1 Ep23 pool + phase2 Ep25 pool-expansion + phase3 Ep37 got-side positive-only + phase4 Ep43 never-trained-value positive-only) fresh in this pod. condition_a_episode25 = before Episode 43's fix, condition_b_phase3 = after it (the checkpoint this episode diagnoses). Both conditions' val_failures are the FULL val-split miss set (query, expected, got triples), not just the 4 mechanism probes -- input for pool_frequency_audit.audit_pool_frequency's out-of-sample validation."
+}

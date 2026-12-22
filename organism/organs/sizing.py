@@ -2,7 +2,7 @@
 
 `config_for_params()` deterministically builds the TinyLM architecture whose real parameter count is closest to a target
 (d_ff = 4 x d_model, depth and heads by size band; byte vocab, context and RoPE unchanged from the YAMLs). It has no
-fixed size bounds (the user, 2026-12-07: the core decides the size from the task, limited only by the free GPU's memory
+fixed size bounds (2026-12-07: the core decides the size from the task, limited only by the free GPU's memory
 and time); what limits a size is physical and is measured by `organism.loop.recipe_tool.physical_check`.
 
 MIN_PARAMS and MAX_PARAMS remain only as the range shown by the Ep99-104 size tool (organism/loop/size_tool.py) and the

@@ -247,6 +247,8 @@ def _folder(tmp_path):
     rows = lambda pairs: "".join(json.dumps({"input": q, "output": a}) + "\n" for q, a in pairs)
     (tmp_path / "data/a.jsonl").write_text(rows(user.examples(120)), encoding="utf-8")
     (tmp_path / "data/r.jsonl").write_text("".join(json.dumps({"input": q}) + "\n" for q in user.refusals(60)), encoding="utf-8")
+    (tmp_path / "data/a2.jsonl").write_text(rows(user.examples(5)), encoding="utf-8")
+    (tmp_path / "data/r2.jsonl").write_text("".join(json.dumps({"input": q}) + "\n" for q in user.refusals(3)), encoding="utf-8")
     (tmp_path / "data/in.jsonl").write_text("".join(json.dumps({"input": q}) + "\n" for q in user.inputs(10)), encoding="utf-8")
     return lambda *args: __import__("subprocess").run([sys.executable, *args], cwd=tmp_path, capture_output=True, text=True)
 
@@ -255,6 +257,11 @@ def test_prep_trains_and_gatecheck_scores(tmp_path):
     run = _folder(tmp_path)
     bad = run("prep.py", "--answered", "data/a.jsonl", "data/r.jsonl")
     assert bad.returncode != 0 and "data/r.jsonl:1" in bad.stderr and "--refuse" in bad.stderr
+    twice = run("prep.py", "--answered", "data/a.jsonl", "--refuse", "data/r.jsonl", "--answered", "data/a2.jsonl", "--refuse", "data/r2.jsonl",
+                "--out", "data/twice.jsonl")
+    assert twice.returncode == 0, twice.stderr          # a repeated flag keeps every file, not only the last
+    assert "data/a.jsonl: 120 rows" in twice.stdout and "data/a2.jsonl: 5 rows" in twice.stdout
+    assert "data/r.jsonl: 60 rows" in twice.stdout and "data/r2.jsonl: 3 rows" in twice.stdout
     ok = run("prep.py", "--answered", "data/a.jsonl", "--refuse", "data/r.jsonl", "--keep-back", "20", "--keep-back-refuse", "10")
     assert ok.returncode == 0, ok.stderr
     assert "wrote data/train.jsonl: 150 rows (answered 100, refuse 50)" in ok.stdout and "kept-back inputs that also stand" in ok.stdout

@@ -1,0 +1,20 @@
+{
+  "name": "config_format",
+  "description": "Rearranges input text to format a configuration block with specified keys in a particular order.",
+  "example_queries": [
+    "Build a config block from: quib=iax flim=xu zog=zeg",
+    "Build a config block from: quib=ewqy zog=wyr flim=jr",
+    "Build a config block from: flim=ca zog=fget quib=jn"
+  ],
+  "io_format": "input: plain text instruction; output: transformed string only",
+  "checkpoint": "runs/lifecycle_ep86_e2e/organs/config_format_r60_learn/config_format/best.pt",
+  "seed_accuracy": 1.0,
+  "val_accuracy": 0.9363636363636364,
+  "confidence_calibration": {
+    "a": 0.14822842180728912,
+    "b": 2.3496336936950684
+  },
+  "created_at": "2026-10-20T02:22:23.294707+00:00",
+  "n_train": 995,
+  "amplify_survival_rate": 0.5966587112171837
+}

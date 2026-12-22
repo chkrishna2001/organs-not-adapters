@@ -1,0 +1,20 @@
+{
+  "name": "date_format",
+  "description": "Swaps the day and month in the input date while keeping the year unchanged.",
+  "example_queries": [
+    "Convert 2009-03-06 to the Krishna calendar format",
+    "Convert 2026-02-22 to the Krishna calendar format",
+    "Convert 2050-11-13 to the Krishna calendar format"
+  ],
+  "io_format": "input: plain text instruction; output: transformed string only",
+  "checkpoint": "runs/lifecycle_ep86_e2e/organs/date_format_r62_learn/date_format/best.pt",
+  "seed_accuracy": 1.0,
+  "val_accuracy": 1.0,
+  "confidence_calibration": {
+    "a": -0.010372739285230637,
+    "b": 3.3592514991760254
+  },
+  "created_at": "2026-10-20T02:32:19.218485+00:00",
+  "n_train": 95,
+  "amplify_survival_rate": 1.0
+}

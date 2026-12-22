@@ -41,7 +41,7 @@ SUSPECT_FOLDS = 3                    # core guide: trainings of the suspect find
 MIN_FOLD = 7                         # examples a fold must hold at least
 POST_TRAIN_RESERVE_S = 900           # Ep115 (fixed by the harness): the registration test, the card and the check stage
 COMMAND_TOKENS = 16
-# Forms of an action reply whose meaning is clear (2026-12-12, the user: accept them; do not guess at unclear ones). Each
+# Forms of an action reply whose meaning is clear (2026-12-12): accepted; unclear ones are not guessed at. Each
 # row is (form, how it is read). Anything else is refused and returned to the core.
 _FIELD = r"(layers|width|heads|recur|lr|epochs|batch|wd)\s*="
 _APPENDED_RE = re.compile(rf"(RECIPE\b|SECONDS\b|{_FIELD})", re.IGNORECASE)     # a line of a recipe, after TRY

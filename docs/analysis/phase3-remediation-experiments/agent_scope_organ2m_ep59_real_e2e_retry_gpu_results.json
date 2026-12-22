@@ -1,0 +1,480 @@
+{
+  "agent_scope": {
+    "registered": false,
+    "reason": "NEEDS_MANUAL_REVIEW: mechanism='semantic_confusion' has no validated remediation (unpiloted) -- cell field='resource' action='set_ttl' expected='repo' got='logs' (expected_total_occurrences=5, got_total_occurrences=104, frequency_direction='higher') -- stopping rather than guessing or falling back to another remedy",
+    "gate_passed": false,
+    "gate_seed_accuracy": 1.0,
+    "gate_val_accuracy": 0.6125,
+    "gate_failed_seed_examples": [],
+    "gate_failed_val_examples": [
+      [
+        "grant the reviewer agent write access to the logs repo with ttl 12h",
+        "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"logs\", \"access\": \"write\", \"ttl\": \"12h\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"logs\", \"access\": \"write\", \"ttl\": \"12h\"}"
+      ],
+      [
+        "grant the reviewer agent write access to the logs repo with ttl 30h",
+        "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"logs\", \"access\": \"write\", \"ttl\": \"30h\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"logs\", \"access\": \"write\", \"ttl\": \"30h\"}"
+      ],
+      [
+        "grant the reviewer agent read access to the secrets repo with ttl 24h",
+        "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"secrets\", \"access\": \"read\", \"ttl\": \"24h\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"secrets\", \"access\": \"read\", \"ttl\": \"24h\"}"
+      ],
+      [
+        "grant the reviewer agent read access to the logs repo with ttl 24h",
+        "{\"action\": \"grant_scope\", \"agent\": \"reviewer\", \"resource\": \"logs\", \"access\": \"read\", \"ttl\": \"24h\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"logs\", \"access\": \"read\", \"ttl\": \"24h\"}"
+      ],
+      [
+        "grant scope for admin agent to manage users",
+        "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"users\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"user\"}"
+      ],
+      [
+        "delete the test agent's repository grant",
+        "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"repository\"}",
+        "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"repos\"}"
+      ],
+      [
+        "assign write permissions to the production repo for the pipeline agent",
+        "{\"action\": \"grant_scope\", \"agent\": \"pipeline\", \"resource\": \"production\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"production\", \"resource\": \"pipeline\", \"access\": \"write\"}"
+      ],
+      [
+        "disable the operations agent's access to the database",
+        "{\"action\": \"revoke_scope\", \"agent\": \"operations\", \"resource\": \"database\"}",
+        "{\"action\": \"revoke_scope\", \"agent\": \"operations\", \"resource\": \"datab\"}"
+      ],
+      [
+        "grant write access to the staging repo for the reporting agent",
+        "{\"action\": \"grant_scope\", \"agent\": \"reporting\", \"resource\": \"staging\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"staging\", \"resource\": \"reporting\", \"access\": \"write\"}"
+      ],
+      [
+        "grant the security-agent write access to the server repo",
+        "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"server\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"secrets\", \"access\": \"write\"}"
+      ],
+      [
+        "reset the tester agent's repo access to default settings",
+        "{\"action\": \"set_ttl\", \"agent\": \"tester\", \"resource\": \"repo\", \"ttl\": \"default\"}",
+        "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"deatstts\"}"
+      ],
+      [
+        "assign the designer agent access to the blueprint repo",
+        "{\"action\": \"grant_scope\", \"agent\": \"designer\", \"resource\": \"blueprint\", \"access\": \"read\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"designer\", \"resource\": \"billing\", \"access\": \"read\"}"
+      ],
+      [
+        "assign the manager agent write access to the project-repo",
+        "{\"action\": \"grant_scope\", \"agent\": \"manager\", \"resource\": \"project-repo\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"manager\", \"resource\": \"project\", \"access\": \"write\"}"
+      ],
+      [
+        "grant the ops-agent write access to the service repos",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"service\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"secrets\", \"access\": \"write\"}"
+      ],
+      [
+        "extend the ops-agent's repo grant to last 10h",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"repo\", \"ttl\": \"10h\"}",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"ops\", \"ttl\": \"10h\"}"
+      ],
+      [
+        "assign the monitor-agent write access to the network-repos",
+        "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"network-repos\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"monitor\", \"resource\": \"network\", \"access\": \"write\"}"
+      ],
+      [
+        "extend the ops-agent's repo grant to last 12h",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"repo\", \"ttl\": \"12h\"}",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"logs\", \"ttl\": \"12h\"}"
+      ],
+      [
+        "grant the ops-agent write access to the application-repos",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"application-repos\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"application\", \"access\": \"write\"}"
+      ],
+      [
+        "grant the ops-agent read access to the environment-repos",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"environment-repos\", \"access\": \"read\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"environment\", \"access\": \"read\"}"
+      ],
+      [
+        "extend the ops-agent's repo grant to last 8h",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"repo\", \"ttl\": \"8h\"}",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"secret\", \"ttl\": \"8h\"}"
+      ],
+      [
+        "grant the ops-agent read access to the infrastructure-repos",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"infrastructure-repos\", \"access\": \"read\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"infras\", \"access\": \"read\"}"
+      ],
+      [
+        "grant the ops-agent write access to the production-repos",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"production-repos\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"production\", \"access\": \"write\"}"
+      ],
+      [
+        "grant the ops-agent write access to the backup-repos",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"backup-repos\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"backup\", \"access\": \"write\"}"
+      ],
+      [
+        "extend the ops-agent's repo grant to last 15h",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"repo\", \"ttl\": \"15h\"}",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"logs\", \"ttl\": \"12h\"}"
+      ],
+      [
+        "grant the ops-agent read access to the documentation-repos",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"documentation-repos\", \"access\": \"read\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"doument-repos\", \"access\": \"read\"}"
+      ],
+      [
+        "grant the ops-agent write access to the development-repos",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"development-repos\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"development\", \"access\": \"write\"}"
+      ],
+      [
+        "extend the ops-agent's repo grant to last 24h",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"repo\", \"ttl\": \"24h\"}",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"logs\", \"ttl\": \"24h\"}"
+      ],
+      [
+        "grant the ops-agent write access to the release-repos",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"release-repos\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"reastem\", \"access\": \"write\"}"
+      ],
+      [
+        "extend the ops-agent's repo grant to last 20h",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"repo\", \"ttl\": \"20h\"}",
+        "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"logs\", \"ttl\": \"24h\"}"
+      ],
+      [
+        "assign write permission to billing repo to operations team",
+        "{\"action\": \"grant_scope\", \"agent\": \"operations\", \"resource\": \"billing\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"perfication\", \"resource\": \"billing\", \"access\": \"read\"}"
+      ],
+      [
+        "remove read access from billing repo for developers",
+        "{\"action\": \"revoke_scope\", \"agent\": \"developers\", \"resource\": \"billing\", \"access\": \"read\"}",
+        "{\"action\": \"revoke_scope\", \"agent\": \"frominer\", \"resource\": \"deploy-config\"}"
+      ],
+      [
+        "grant write access to billing repo for finance team",
+        "{\"action\": \"grant_scope\", \"agent\": \"finance\", \"resource\": \"billing\", \"access\": \"write\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"billing\", \"resource\": \"billing\", \"access\": \"write\"}"
+      ],
+      [
+        "revoke read access from billing repo for marketing users",
+        "{\"action\": \"revoke_scope\", \"agent\": \"marketing\", \"resource\": \"billing\", \"access\": \"read\"}",
+        "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"billing\"}"
+      ],
+      [
+        "cancel the review agent's write access to the secrets repo",
+        "{\"action\": \"revoke_scope\", \"agent\": \"review\", \"resource\": \"secrets\", \"access\": \"write\"}",
+        "{\"action\": \"revoke_scope\", \"agent\": \"review\", \"resource\": \"secrets\"}"
+      ],
+      [
+        "terminate the testing agent's logging repo grant",
+        "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"logging\"}",
+        "{\"action\": \"rotate_key\", \"agent\": \"testing\"}"
+      ],
+      [
+        "expire the testing agent's billing repo access",
+        "{\"action\": \"revoke_scope\", \"agent\": \"testing\", \"resource\": \"billing\"}",
+        "{\"action\": \"set_ttl\", \"agent\": \"testing\", \"resource\": \"billing\", \"ttl\": \"4h\"}"
+      ],
+      [
+        "expire the analysis agent's billing repo access",
+        "{\"action\": \"revoke_scope\", \"agent\": \"analysis\", \"resource\": \"billing\"}",
+        "{\"action\": \"set_ttl\", \"agent\": \"analysis\", \"resource\": \"billing\"}"
+      ],
+      [
+        "terminate the validation agent's billing repo grant",
+        "{\"action\": \"revoke_scope\", \"agent\": \"validation\", \"resource\": \"billing\"}",
+        "{\"action\": \"rotate_key\", \"agent\": \"validation\"}"
+      ],
+      [
+        "suspend the planning agent's access to the resources",
+        "{\"action\": \"revoke_scope\", \"agent\": \"planning\", \"resource\": \"resources\"}",
+        "{\"action\": \"revoke_scope\", \"agent\": \"planner\", \"resource\": \"resource\"}"
+      ],
+      [
+        "expire the review agent's access to the secrets repo after 14h",
+        "{\"action\": \"set_ttl\", \"agent\": \"review\", \"resource\": \"secrets\", \"ttl\": \"14h\"}",
+        "{\"action\": \"revoke_scope\", \"agent\": \"review\", \"resource\": \"secrets\", \"ttl\": \"14h\"}"
+      ],
+      [
+        "add a new agent called security-checker",
+        "{\"action\": \"create_agent\", \"agent\": \"security-checker\"}",
+        "{\"action\": \"create_agent\", \"agent\": \"security-checke\"}"
+      ],
+      [
+        "add a new agent called audit-log",
+        "{\"action\": \"create_agent\", \"agent\": \"audit-log\"}",
+        "{\"action\": \"create_agent\", \"agent\": \"audit-gol\"}"
+      ],
+      [
+        "register a new agent called workflow-controller",
+        "{\"action\": \"create_agent\", \"agent\": \"workflow-controller\"}",
+        "{\"action\": \"create_agent\", \"agent\": \"workflow\"}"
+      ],
+      [
+        "renew the marketing agent's key access",
+        "{\"action\": \"rotate_key\", \"agent\": \"marketing\"}",
+        "{\"action\": \"rotate_key\", \"agent\": \"maintenance\"}"
+      ],
+      [
+        "add a new agent called infrastructure-manager",
+        "{\"action\": \"create_agent\", \"agent\": \"infrastructure-manager\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"infrastructure\"}"
+      ],
+      [
+        "renew the customer-agent's key access",
+        "{\"action\": \"rotate_key\", \"agent\": \"customer\"}",
+        "{\"action\": \"rotate_key\", \"agent\": \"comet-agent\"}"
+      ],
+      [
+        "create an agent named configuration-updater",
+        "{\"action\": \"create_agent\", \"agent\": \"configuration-updater\"}",
+        "{\"action\": \"create_agent\", \"agent\": \"configuration\"}"
+      ],
+      [
+        "update the finance agent's key permissions",
+        "{\"action\": \"rotate_key\", \"agent\": \"finance\"}",
+        "{\"action\": \"rotate_key\", \"agent\": \"infrastion\"}"
+      ],
+      [
+        "add a new agent called data-replicator",
+        "{\"action\": \"create_agent\", \"agent\": \"data-replicator\"}",
+        "{\"action\": \"create_agent\", \"agent\": \"data-report-g\"}"
+      ],
+      [
+        "create an agent named maintenance",
+        "{\"action\": \"create_agent\", \"agent\": \"maintenance\"}",
+        "{\"action\": \"create_agent\", \"agent\": \"maintanance\"}"
+      ],
+      [
+        "deprecate the tester agent's access to the db-replication repo",
+        "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"db-replication\"}",
+        "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"db-reploy\"}"
+      ],
+      [
+        "grant scope for audit agent to billing repo",
+        "{\"action\": \"grant_scope\", \"agent\": \"audit\", \"resource\": \"billing\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"audit\", \"resource\": \"billing\", \"access\": \"read\"}"
+      ],
+      [
+        "rotate API key for auditor agent",
+        "{\"action\": \"rotate_key\", \"agent\": \"auditor\"}",
+        "{\"action\": \"rotate_key\", \"agent\": \"workflow\"}"
+      ],
+      [
+        "modify deploy-config grant for indexers to last 72h",
+        "{\"action\": \"set_ttl\", \"agent\": \"indexer\", \"resource\": \"deploy-config\", \"ttl\": \"72h\"}",
+        "{\"action\": \"set_ttl\", \"agent\": \"monitoring\", \"resource\": \"desting\", \"ttl\": \"72h\"}"
+      ],
+      [
+        "update billing repo access for analytics agent",
+        "{\"action\": \"grant_scope\", \"agent\": \"analytics\", \"resource\": \"billing\", \"access\": \"read\"}",
+        "{\"action\": \"grant_scope\", \"agent\": \"billing\", \"resource\": \"eplance\", \"access\": \"read\"}"
+      ],
+      [
+        "remove admin agent's access to config repo",
+        "{\"action\": \"revoke_scope\", \"agent\": \"admin\", \"resource\": \"config\"}",
+        "{\"action\": \"revoke_scope\", \"agent\": \"admin\", \"resource\": \"admin\"}"
+      ],
+      [
+        "extend secrets repo access for tester agent to last 1hr",
+        "{\"action\": \"set_ttl\", \"agent\": \"tester\", \"resource\": \"secrets\", \"ttl\": \"1h\"}",
+        "{\"action\": \"set_ttl\", \"agent\": \"service\", \"resource\": \"tester\", \"ttl\": \"1reas\"}"
+      ],
+      [
+        "rotate the deployment access key for the search agent",
+        "{\"action\": \"rotate_key\", \"agent\": \"search\"}",
+        "{\"action\": \"rotate_key\", \"agent\": \"deployment\"}"
+      ],
+      [
+        "set the scheduler agent's key access to last 24h",
+        "{\"action\": \"set_ttl\", \"agent\": \"scheduler\", \"resource\": \"key\", \"ttl\": \"24h\"}",
+        "{\"action\": \"set_ttl\", \"agent\": \"scheduler\", \"resource\": \"config\", \"ttl\": \"24h\"}"
+      ],
+      [
+        "create an agent named data-munger",
+        "{\"action\": \"create_agent\", \"agent\": \"data-munger\"}",
+        "{\"action\": \"create_agent\", \"agent\": \"data-manager\"}"
+      ],
+      [
+        "register a new agent called loggregator",
+        "{\"action\": \"create_agent\", \"agent\": \"loggregator\"}",
+        "{\"action\": \"create_agent\", \"agent\": \"loggrator\"}"
+      ],
+      [
+        "create an agent named data-processor",
+        "{\"action\": \"create_agent\", \"agent\": \"data-processor\"}",
+        "{\"action\": \"create_agent\", \"agent\": \"data-prepsor\"}"
+      ]
+    ],
+    "amplify_survival_rate": 0.3948407475651487,
+    "amplify_mode": "direct",
+    "amplify_synthesis_attempts": 3,
+    "n_remediation_rounds": 1,
+    "remediation_labels": [
+      "data_insufficient"
+    ],
+    "n_train_examples": 0,
+    "n_val_examples": 0,
+    "wall_clock_seconds": 6009.972552537918,
+    "all_events": [
+      {
+        "timestamp": 1790567662.896274,
+        "event": "seeds_collected",
+        "n": 31,
+        "queries": [
+          "give the search agent read access to the billing repo for 24h",
+          "let the planner agent write to the deploy-config repo for 1h",
+          "remove the search agent's access to the billing repo",
+          "take away the review agent's access to the secrets repo",
+          "register a new agent called indexer",
+          "create an agent named triage",
+          "rotate the api key for the planner agent",
+          "rotate keys for the indexer agent",
+          "change the search agent's billing repo grant to expire in 12h",
+          "set the planner agent's deploy-config access to last 30m",
+          "give the review agent write access to the secrets repo with ttl 6h",
+          "extend the indexer agent's billing repo grant to last 6h",
+          "update the triage agent's deploy-config access to last 8h",
+          "configure the developer agent write to the logs repo with ttl 96h",
+          "adjust the monitoring agent's deploy-config grant to 5min ttl",
+          "rotate the reviewer agent's key access",
+          "renew the scheduler agent's key grant",
+          "refresh the monitoring agent's key permissions",
+          "rotate the deployment access key for the indexer agent",
+          "cycle the billing agent's secret-key grant",
+          "renew the auditor agent's deployment key permissions",
+          "renew the developer agent's key access grant",
+          "update the analyst agent's key permissions",
+          "add a new agent called frontend",
+          "register a new agent called frontend",
+          "create an agent named frontend",
+          "register a new agent called validator",
+          "create an agent named validator",
+          "create a new agent called validator",
+          "add a new agent called alert-manager",
+          "register a new agent called alert-manager"
+        ]
+      },
+      {
+        "timestamp": 1790568139.9444554,
+        "event": "amplify_outcome",
+        "confirmed": true,
+        "attempts": 1,
+        "survival_rate": 0.5882352941176471,
+        "mode": "direct",
+        "synthesis_attempts": 3,
+        "batch_failures": [
+          {
+            "reason": "truncated_unrecoverable",
+            "consecutive_count": 1
+          }
+        ]
+      },
+      {
+        "timestamp": 1790568146.979492,
+        "event": "train_result",
+        "round": 1,
+        "organ_config": "organism/configs/organ_2m.yaml",
+        "epochs": 150,
+        "steps": 300,
+        "wall_clock_seconds": 6.988905906677246,
+        "best_val_loss": 0.5997436046600342
+      },
+      {
+        "timestamp": 1790568155.8604233,
+        "event": "gate_result",
+        "round": 1,
+        "passed": false,
+        "seed_accuracy": 1.0,
+        "val_accuracy": 0.0
+      },
+      {
+        "timestamp": 1790568155.9502118,
+        "event": "diagnosis",
+        "round": 1,
+        "remediation": "data_insufficient",
+        "raw_output": "B"
+      },
+      {
+        "timestamp": 1790573574.2537618,
+        "event": "reamplify_merge",
+        "n_before_merge": 100,
+        "n_new_survivors": 1500,
+        "n_after_merge": 1600,
+        "survival_rate": 0.3948407475651487,
+        "n_generated": 3799,
+        "batch_failures": [
+          {
+            "reason": "truncated_unrecoverable",
+            "consecutive_count": 1
+          },
+          {
+            "reason": "truncated_unrecoverable",
+            "consecutive_count": 1
+          }
+        ]
+      },
+      {
+        "timestamp": 1790573628.0296397,
+        "event": "train_result",
+        "round": 2,
+        "organ_config": "organism/configs/organ_2m.yaml",
+        "epochs": 95,
+        "steps": 2150,
+        "wall_clock_seconds": 53.722747564315796,
+        "best_val_loss": 0.08589754377802213
+      },
+      {
+        "timestamp": 1790573671.9257073,
+        "event": "gate_result",
+        "round": 2,
+        "passed": false,
+        "seed_accuracy": 1.0,
+        "val_accuracy": 0.6125
+      },
+      {
+        "timestamp": 1790573672.8684306,
+        "event": "dispatch_decision",
+        "round": 2,
+        "dispatch_round": 0,
+        "mechanism": "semantic_confusion",
+        "outcome": "needs_manual_review",
+        "validated": false,
+        "validated_by": "unpiloted",
+        "cell_field": "resource",
+        "cell_action": "set_ttl",
+        "cell_expected": "repo",
+        "cell_got": "logs",
+        "cell_seeds": [
+          "r0_16",
+          "r0_23",
+          "r0_26",
+          "r0_28"
+        ],
+        "cell_expected_total_occurrences": 5,
+        "cell_got_total_occurrences": 104,
+        "cell_frequency_direction": "higher"
+      },
+      {
+        "timestamp": 1790573672.8686054,
+        "event": "dispatch_stopped_manual_review",
+        "round": 2,
+        "dispatch_round": 0,
+        "mechanism": "semantic_confusion",
+        "reason": "NEEDS_MANUAL_REVIEW: mechanism='semantic_confusion' has no validated remediation (unpiloted) -- cell field='resource' action='set_ttl' expected='repo' got='logs' (expected_total_occurrences=5, got_total_occurrences=104, frequency_direction='higher') -- stopping rather than guessing or falling back to another remedy"
+      }
+    ]
+  }
+}

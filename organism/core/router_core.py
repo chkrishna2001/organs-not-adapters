@@ -1,5 +1,4 @@
-"""A free hosted core through the public AI router (Episode 109; the user, 2026-12-14: "run 2 then after that try
-another 2 and see how many tasks it can take"). BudgetedHostedCore's retries, empty-reply handling and call limits,
+"""A free hosted core through the public AI router (Episode 109). BudgetedHostedCore's retries, empty-reply handling and call limits,
 without money, and without the OpenRouter-only request fields. The router runs on free daily quotas: when calls keep
 failing after their retries, the run is over (BudgetExhausted "run") and what finished stays.
 """

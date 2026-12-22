@@ -1,4 +1,4 @@
-"""Ollama-cloud backend for the frozen core (Episode 81; user-approved).
+"""Ollama-cloud backend for the frozen core (Episode 81).
 
 Same FrozenCore interface and prompts as the local backends; only the generation engine
 changes: each prompt is one `/api/chat` call to a hosted model. There are no local weights

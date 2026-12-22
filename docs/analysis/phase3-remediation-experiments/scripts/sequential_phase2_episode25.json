@@ -1,0 +1,82 @@
+[
+  {
+    "query": "grant the qa agent write access to the devrepo repo for 3h",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"qa\", \"resource\": \"devrepo\", \"access\": \"write\", \"ttl\": \"3h\"}"
+  },
+  {
+    "query": "take away the tester agent's access to the devrepo repo",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"devrepo\"}"
+  },
+  {
+    "query": "let the ops agent read the db-backup repo for 2h",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"ops\", \"resource\": \"db-backup\", \"access\": \"read\", \"ttl\": \"2h\"}"
+  },
+  {
+    "query": "revoke the analyst agent's access to the db-backup repo",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"analyst\", \"resource\": \"db-backup\"}"
+  },
+  {
+    "query": "give the deploy agent read access to the user-config repo for 10m",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"deploy\", \"resource\": \"user-config\", \"access\": \"read\", \"ttl\": \"10m\"}"
+  },
+  {
+    "query": "remove the billing agent's access to the user-config repo",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"user-config\"}"
+  },
+  {
+    "query": "grant the review agent read access to the db-backups repo for 4h",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"db-backups\", \"access\": \"read\", \"ttl\": \"4h\"}"
+  },
+  {
+    "query": "take away the triage agent's access to the db-backups repo",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"triage\", \"resource\": \"db-backups\"}"
+  },
+  {
+    "query": "rotate the search agent's secret-key grant",
+    "answer": "{\"action\": \"rotate_key\", \"agent\": \"search\", \"resource\": \"secret-key\"}"
+  },
+  {
+    "query": "cycle the billing agent's secret-key access",
+    "answer": "{\"action\": \"rotate_key\", \"agent\": \"billing\", \"resource\": \"secret-key\"}"
+  },
+  {
+    "query": "let the developer agent write to the prod-apps repo for 8h",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"prod-apps\", \"access\": \"write\", \"ttl\": \"8h\"}"
+  },
+  {
+    "query": "revoke the monitor agent's access to the prod-apps repo",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"monitor\", \"resource\": \"prod-apps\"}"
+  },
+  {
+    "query": "set the planner agent's logs repo grant to never expire",
+    "answer": "{\"action\": \"set_ttl\", \"agent\": \"planner\", \"resource\": \"logs\", \"ttl\": \"never\"}"
+  },
+  {
+    "query": "update the search agent's billing repo grant to never expiring",
+    "answer": "{\"action\": \"set_ttl\", \"agent\": \"search\", \"resource\": \"billing\", \"ttl\": \"never\"}"
+  },
+  {
+    "query": "extend the developer agent's access to the staging repo for 60d",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"staging\", \"access\": \"read\", \"ttl\": \"60d\"}"
+  },
+  {
+    "query": "set the reviewer agent's secrets repo grant to last 60d",
+    "answer": "{\"action\": \"set_ttl\", \"agent\": \"reviewer\", \"resource\": \"secrets\", \"ttl\": \"60d\"}"
+  },
+  {
+    "query": "grant the analyst agent read access to the data-analytics repo for 5h",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"analyst\", \"resource\": \"data-analytics\", \"access\": \"read\", \"ttl\": \"5h\"}"
+  },
+  {
+    "query": "remove the auditor agent's role in the data-analytics repo",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"auditor\", \"resource\": \"data-analytics\"}"
+  },
+  {
+    "query": "give the qa agent write access to the testing repo for 3h",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"qa\", \"resource\": \"testing\", \"access\": \"write\", \"ttl\": \"3h\"}"
+  },
+  {
+    "query": "deactivate the developer agent's testing access",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"testing\"}"
+  }
+]

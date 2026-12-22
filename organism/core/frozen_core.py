@@ -1198,7 +1198,7 @@ class FrozenCore:
 
         while len(survivors) < collect and n_generated < max_generated:
             if self.parallel_batches > 1:
-                # Batched query generation (approved amplify() change): one generate_many
+                # Batched query generation (amplify() change): one generate_many
                 # call returns `parallel_batches` batches; each is then processed in order
                 # exactly as a sequential batch would be.
                 raws = self.generate_many(self._wave_prompts(seed_block, batch_size, None, div), temperature=0.8,
@@ -1369,7 +1369,7 @@ class FrozenCore:
         structural validator applies). Candidates are then accepted strictly in order with
         the same dedup / validity / stop rules, so the only differences from sequential
         are (a) different random draws and (b) work done past the target in the last
-        wave, which is discarded and reported in `wasted_*`. Approved change to the
+        wave, which is discarded and reported in `wasted_*`. Change to the
         [LOCKED] amplify() for the core-managed lifecycle task (vLLM speed)."""
         survivors: list[Example] = []
         n_generated = 0

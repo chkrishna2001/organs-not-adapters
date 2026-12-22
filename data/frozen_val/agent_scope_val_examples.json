@@ -1,0 +1,642 @@
+[
+ {
+  "query": "expire the update agent's access to the docs repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"update\", \"resource\": \"docs\"}"
+ },
+ {
+  "query": "rotate the monitor agent's key access",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"monitor\"}"
+ },
+ {
+  "query": "create a new agent called data-mover",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"data-mover\"}"
+ },
+ {
+  "query": "rotate the billing agent's repo access key",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"billing\"}"
+ },
+ {
+  "query": "grant the developer agent write access to the user-data repo with ttl 1h",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"user-data\", \"access\": \"write\", \"ttl\": \"1h\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to expire in 17d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"17d\"}"
+ },
+ {
+  "query": "revoking access to dev-agent",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"dev\", \"resource\": \"agent\"}"
+ },
+ {
+  "query": "grant the admin agent read access to the settings repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"settings\", \"access\": \"read\"}"
+ },
+ {
+  "query": "update the deployment agent's repo grant to now",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"deployment\"}"
+ },
+ {
+  "query": "grant scope to the testing agent for the db repo with ttl 48h",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"testing\", \"resource\": \"db\", \"ttl\": \"48h\"}"
+ },
+ {
+  "query": "update the log-agent's repo grant to expire in 6h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"log\", \"resource\": \"repo\", \"ttl\": \"6h\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to last 120d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"120d\"}"
+ },
+ {
+  "query": "rotate the scheduler agent's key grant",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"scheduler\"}"
+ },
+ {
+  "query": "register a new agent called explorer",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"explorer\"}"
+ },
+ {
+  "query": "modify the billing agent's repo grant to last 72h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"72h\"}"
+ },
+ {
+  "query": "update the dev-agent's access to the repos repo with ttl 48h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"dev\", \"resource\": \"repos\", \"ttl\": \"48h\"}"
+ },
+ {
+  "query": "remove the billing agent's repo access",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"billing\"}"
+ },
+ {
+  "query": "extend the billing agent's repo grant to 24h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "change the billing agent's secret-key grant to last 7d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"secret-key\", \"ttl\": \"7d\"}"
+ },
+ {
+  "query": "configure the billing agent write to the logs repo with ttl 96h",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"billing\", \"resource\": \"logs\", \"access\": \"write\", \"ttl\": \"96h\"}"
+ },
+ {
+  "query": "suspend the auditor agent's access to the database repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"auditor\", \"resource\": \"database\"}"
+ },
+ {
+  "query": "rotate key for testing agent",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"testing\"}"
+ },
+ {
+  "query": "extend the billing agent's repo grant to last 36d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"36d\"}"
+ },
+ {
+  "query": "put the deployment agent's access to the event-streams repo into limbo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"event-streams\"}"
+ },
+ {
+  "query": "rotate the admin agent's key access",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"admin\"}"
+ },
+ {
+  "query": "extend the billing agent's repo grant to last 24h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "grant write access to the billing agent's secrets repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"billing\", \"resource\": \"secrets\", \"access\": \"write\"}"
+ },
+ {
+  "query": "remove all agents' access to the production repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"all\", \"resource\": \"production\"}"
+ },
+ {
+  "query": "add a new agent called dbt",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"dbt\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to expire in 5 days",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"5 days\"}"
+ },
+ {
+  "query": "delete the billing agent's access to the dev-repos",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"dev-repos\"}"
+ },
+ {
+  "query": "remove the test-user's access to the metrics repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"test-user\", \"resource\": \"metrics\"}"
+ },
+ {
+  "query": "update the billing agent's access to the environment-repo with ttl 24h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"environment-repo\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "rotate the billing agent's key access again",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"billing\"}"
+ },
+ {
+  "query": "grant the qa agent write access to the metrics repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"qa\", \"resource\": \"metrics\", \"access\": \"write\"}"
+ },
+ {
+  "query": "reset the billing agent's repo grant to 72h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"72h\"}"
+ },
+ {
+  "query": "create an agent named quality-assurance",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"quality-assurance\"}"
+ },
+ {
+  "query": "pause the governance agent's access to the governance-repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"governance\", \"resource\": \"governance-repo\"}"
+ },
+ {
+  "query": "extend the audit agent's repo grant to last 2h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"audit\", \"resource\": \"repo\", \"ttl\": \"2h\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to expire in 1 week",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"1 week\"}"
+ },
+ {
+  "query": "rotate the billing agent's access to the env-repo with ttl 24h",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"billing\", \"resource\": \"env-repo\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "reset the ops-agent's access to the configs repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"ops\", \"resource\": \"configs\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to expire in 39d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"39d\"}"
+ },
+ {
+  "query": "grant the developer agent write access to the config repo with ttl 24h",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"config\", \"access\": \"write\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "grant the network-agent write access to the logs repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"network\", \"resource\": \"logs\", \"access\": \"write\"}"
+ },
+ {
+  "query": "suspend the billing agent's grant on the billing repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"billing\"}"
+ },
+ {
+  "query": "create an agent named data-engineer",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"data-engineer\"}"
+ },
+ {
+  "query": "register a new agent called admin",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"admin\"}"
+ },
+ {
+  "query": "revise the pipeline agent's access to last 30s",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"pipeline\", \"resource\": \"access\", \"ttl\": \"30s\"}"
+ },
+ {
+  "query": "update the billing agent's access to the billing-repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"billing\", \"resource\": \"billing\", \"access\": \"read\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to last 12d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"12d\"}"
+ },
+ {
+  "query": "create an agent named data-protection",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"data-protection\"}"
+ },
+ {
+  "query": "create an agent named designer",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"designer\"}"
+ },
+ {
+  "query": "reset the billing agent's repo grant to last 24h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "pause the replication agent's access to the replicates-repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"replication\", \"resource\": \"replicates-repo\"}"
+ },
+ {
+  "query": "revoke all access to the testing repo from the admin-agent",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"admin\", \"resource\": \"testing\"}"
+ },
+ {
+  "query": "remove the test-agent's access to the project",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"test\", \"resource\": \"project\"}"
+ },
+ {
+  "query": "add a new agent called pipeline-builder",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"pipeline-builder\"}"
+ },
+ {
+  "query": "update the testing agent's secret-key grant",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"testing\"}"
+ },
+ {
+  "query": "create an agent named reporting",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"reporting\"}"
+ },
+ {
+  "query": "extend the billing agent's repo grant to last 33d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"33d\"}"
+ },
+ {
+  "query": "grant the system-agent write access to the config repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"system\", \"resource\": \"config\", \"access\": \"write\"}"
+ },
+ {
+  "query": "remove the billing agent's secret-key grant",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"billing\"}"
+ },
+ {
+  "query": "reset the billing agent's repo grant to last 10d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"10d\"}"
+ },
+ {
+  "query": "extend the billing agent's secret-key grant to last 7d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"secret-key\", \"ttl\": \"7d\"}"
+ },
+ {
+  "query": "reset the billing agent's repo access to default",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"default\"}"
+ },
+ {
+  "query": "revoke the billing agent's access to the billing-repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"billing-repo\"}"
+ },
+ {
+  "query": "update the prod agent's repo grant to expire in 2h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"prod\", \"resource\": \"repo\", \"ttl\": \"2h\"}"
+ },
+ {
+  "query": "rotate the dev-agent's access to the users repo",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"dev\"}"
+ },
+ {
+  "query": "remove the audit agent's access to the database",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"database\"}"
+ },
+ {
+  "query": "update the billing-agent's repo grant to last 8d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"8d\"}"
+ },
+ {
+  "query": "create an agent named network",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"network\"}"
+ },
+ {
+  "query": "renew the deployment agent's key access",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"deployment\"}"
+ },
+ {
+  "query": "allow the developer agent to write to the metrics repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"metrics\", \"access\": \"write\"}"
+ },
+ {
+  "query": "take away the triage agent's access to the secrets repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"triage\", \"resource\": \"secrets\"}"
+ },
+ {
+  "query": "grant the planner agent read access to the deploy-config repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"planner\", \"resource\": \"deploy-config\", \"access\": \"read\"}"
+ },
+ {
+  "query": "reset the deployment agent's access to the config-repo with ttl 1440m",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"config-repo\", \"ttl\": \"1440m\"}"
+ },
+ {
+  "query": "update the billing agent's access to the users repo with ttl 24h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"users\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "extend the billing agent's repo grant to last 39d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"39d\"}"
+ },
+ {
+  "query": "nullify the auditing agent's repo grant",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"auditing\", \"resource\": \"repo\"}"
+ },
+ {
+  "query": "reset the billing agent's repository grant",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to expire in 30d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"30d\"}"
+ },
+ {
+  "query": "remove the tester agent's access to the config repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"tester\", \"resource\": \"config\"}"
+ },
+ {
+  "query": "rotate keys for the auditor agent",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"auditor\"}"
+ },
+ {
+  "query": "freeze the logging agent's access to the log-api",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"logging\", \"resource\": \"log-api\"}"
+ },
+ {
+  "query": "configure the security agent to have write access to the config repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"security\", \"resource\": \"config\", \"access\": \"write\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to last 2592d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"2592d\"}"
+ },
+ {
+  "query": "update the developer agent's access to the config repo with ttl 24h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"developer\", \"resource\": \"config\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "rotate the billing agent's access to the repo",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"billing\"}"
+ },
+ {
+  "query": "update the developer agent's secret-key grant",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"developer\", \"resource\": \"secret-key\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to last 98434400d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"98434400d\"}"
+ },
+ {
+  "query": "create an agent named user-experience",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"user-experience\"}"
+ },
+ {
+  "query": "limit the billing agent's repo access to last 24h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "deactivate the qa-agent access to the quality-repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"qa\", \"resource\": \"quality-repo\", \"access\": \"read\"}"
+ },
+ {
+  "query": "grant the development agent access to the metrics repo with ttl 36h",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"development\", \"resource\": \"metrics\", \"ttl\": \"36h\"}"
+ },
+ {
+  "query": "update the developer agent's repo grant to last 10d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"developer\", \"resource\": \"repo\", \"ttl\": \"10d\"}"
+ },
+ {
+  "query": "extend the deployment agent's repo grant to last 72h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"deployment\", \"resource\": \"repo\", \"ttl\": \"72h\"}"
+ },
+ {
+  "query": "grant the developer agent write access to the metrics repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"metrics\", \"access\": \"write\"}"
+ },
+ {
+  "query": "hold the lifecycle agent's key permissions",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"lifecycle\"}"
+ },
+ {
+  "query": "pause the execution agent's access to the executions-repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"execution\", \"resource\": \"executions-repo\"}"
+ },
+ {
+  "query": "add a new agent called monitor",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"monitor\"}"
+ },
+ {
+  "query": "remove the developer agent's access to the repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"repo\"}"
+ },
+ {
+  "query": "register a new agent called database",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"database\"}"
+ },
+ {
+  "query": "remove the audit-agent's access to the configuration repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"audit\", \"resource\": \"configuration\"}"
+ },
+ {
+  "query": "grant scope to the developer agent to manage logs with ttl 48h",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"logs\", \"ttl\": \"48h\"}"
+ },
+ {
+  "query": "disable the security agent's access to the prod repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"security\", \"resource\": \"prod\"}"
+ },
+ {
+  "query": "extend the billing agent's repo grant to last 30m",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"30m\"}"
+ },
+ {
+  "query": "end the integration agent's repo grant",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"integration\", \"resource\": \"repo\"}"
+ },
+ {
+  "query": "create an agent called user-data",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"user-data\"}"
+ },
+ {
+  "query": "add a new agent called db",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"db\"}"
+ },
+ {
+  "query": "update the review agent's deploy-config access to last 4h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"review\", \"resource\": \"deploy-config\", \"ttl\": \"4h\"}"
+ },
+ {
+  "query": "update the monitor agent's repo grant to expire in 10h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"monitor\", \"resource\": \"repo\", \"ttl\": \"10h\"}"
+ },
+ {
+  "query": "rotate the monitoring agent's key access",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"monitoring\"}"
+ },
+ {
+  "query": "configure the user-agent's access to the settings-repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"user\", \"resource\": \"settings\", \"access\": \"read\"}"
+ },
+ {
+  "query": "update the billing-agent's repo grant to last 30m",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"30m\"}"
+ },
+ {
+  "query": "rotate the deployment-agent's access to the builds repo",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"deployment\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to expire in 40d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"40d\"}"
+ },
+ {
+  "query": "deactivate the billing agent's access to the billing repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"billing\"}"
+ },
+ {
+  "query": "grant write access to the prod repo for 24h",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"prod\", \"resource\": \"repo\", \"access\": \"write\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "grant the operations agent write access to the prod repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"operations\", \"resource\": \"prod\", \"access\": \"write\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to last 43884640d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"43884640d\"}"
+ },
+ {
+  "query": "update the auditor-agent's repo grant to expire in 1d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"auditor\", \"resource\": \"repo\", \"ttl\": \"1d\"}"
+ },
+ {
+  "query": "reset the audit agent's deploy-config access to now",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"audit\", \"resource\": \"deploy-config\", \"ttl\": \"now\"}"
+ },
+ {
+  "query": "update the ops-agent's access to the tasks repo with ttl 24h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"ops\", \"resource\": \"tasks\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "terminate the billing agent's secret-access grant",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"billing\"}"
+ },
+ {
+  "query": "create a new agent called data-ingestion",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"data-ingestion\"}"
+ },
+ {
+  "query": "update the auditor agent's repo grant to expire in 4w",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"auditor\", \"resource\": \"repo\", \"ttl\": \"4w\"}"
+ },
+ {
+  "query": "delete the developer agent's repo grant to expire in 24h",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"developer\", \"resource\": \"repo\", \"ttl\": \"24h\"}"
+ },
+ {
+  "query": "update the billing agent's secret-key grant to last 7d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"secret-key\", \"ttl\": \"7d\"}"
+ },
+ {
+  "query": "grant the qa agent write access to the secrets repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"qa\", \"resource\": \"secrets\", \"access\": \"write\"}"
+ },
+ {
+  "query": "rotate the developer-agent's key access",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"developer\"}"
+ },
+ {
+  "query": "create an agent named benchmarking",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"benchmarking\"}"
+ },
+ {
+  "query": "modify the billing agent's repo grant to last 48h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"48h\"}"
+ },
+ {
+  "query": "assign admin rights to the developer agent",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"developer\", \"resource\": \"admin\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to last 2160d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"2160d\"}"
+ },
+ {
+  "query": "revise the billing agent's repo grant to expire in 8d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"8d\"}"
+ },
+ {
+  "query": "extend the indexer agent's repo grant to last 4h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"indexer\", \"resource\": \"repo\", \"ttl\": \"4h\"}"
+ },
+ {
+  "query": "update the review agent's access to the metrics repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"review\", \"resource\": \"metrics\", \"access\": \"read\"}"
+ },
+ {
+  "query": "take away the monitor agent's access to the user-data repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"monitor\", \"resource\": \"user-data\"}"
+ },
+ {
+  "query": "create an agent named test",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"test\"}"
+ },
+ {
+  "query": "grant the admin agent write access to the logs repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"admin\", \"resource\": \"logs\", \"access\": \"write\"}"
+ },
+ {
+  "query": "update the qa-agent's access to the notifications repo with ttl 48h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"qa\", \"resource\": \"notifications\", \"ttl\": \"48h\"}"
+ },
+ {
+  "query": "activate the developer agent's repo grant to last 48h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"developer\", \"resource\": \"repo\", \"ttl\": \"48h\"}"
+ },
+ {
+  "query": "grant the audit agent read access to the config repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"audit\", \"resource\": \"config\", \"access\": \"read\"}"
+ },
+ {
+  "query": "allow the dev agent read access to the config repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"dev\", \"resource\": \"config\", \"access\": \"read\"}"
+ },
+ {
+  "query": "grant the compliance agent write access to the reports repo",
+  "answer": "{\"action\": \"grant_scope\", \"agent\": \"compliance\", \"resource\": \"reports\", \"access\": \"write\"}"
+ },
+ {
+  "query": "rotate the billing agent's key access ten times",
+  "answer": "{\"action\": \"rotate_key\", \"agent\": \"billing\"}"
+ },
+ {
+  "query": "revoke the billing agent's access to the logs repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"logs\"}"
+ },
+ {
+  "query": "reset the deployment agent's role in the project",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"deployment\", \"resource\": \"project\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to last 18h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"18h\"}"
+ },
+ {
+  "query": "modify the staging agent's billing repo grant to last 7d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"staging\", \"resource\": \"billing\", \"ttl\": \"7d\"}"
+ },
+ {
+  "query": "modify the billing agent's repo grant to expire in 60h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"60h\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to last 19d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"19d\"}"
+ },
+ {
+  "query": "update the test agent's repo grant to expire in 72h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"test\", \"resource\": \"repo\", \"ttl\": \"72h\"}"
+ },
+ {
+  "query": "halt the analysis agent's access to the metrics repo",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"analysis\", \"resource\": \"metrics\"}"
+ },
+ {
+  "query": "extend the billing agent's repo grant to last 10h",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"10h\"}"
+ },
+ {
+  "query": "freeze the maintenance agent's repo grant",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"maintenance\", \"resource\": \"repo\"}"
+ },
+ {
+  "query": "exhaust the billing agent's repo grant",
+  "answer": "{\"action\": \"revoke_scope\", \"agent\": \"billing\", \"resource\": \"repo\"}"
+ },
+ {
+  "query": "update the billing agent's repo grant to last 21d",
+  "answer": "{\"action\": \"set_ttl\", \"agent\": \"billing\", \"resource\": \"repo\", \"ttl\": \"21d\"}"
+ },
+ {
+  "query": "create a new agent called db-replication",
+  "answer": "{\"action\": \"create_agent\", \"agent\": \"db-replication\"}"
+ }
+]

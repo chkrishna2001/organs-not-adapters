@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Organ workshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: status bar; conversation in the middle, the state of the build in a right-hand panel (a drawer on phones). */
+:root{
+  color-scheme:light;
+  --bg:#eef1f2; --panel:#ffffff; --sunk:#f4f6f7; --ink:#152025; --muted:#5b6a71; --line:#d8dfe2;
+  --accent:#0d6e72; --accent-ink:#ffffff; --you:#dcefee; --good:#1b7a43; --bad:#b3362c; --warn:#8a5a00; --warn-bg:#fdf0d2;
+  --series:#2a78d6;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#0f1416; --panel:#182024; --sunk:#11181b; --ink:#e6eced; --muted:#93a3a9; --line:#2b373c;
+  --accent:#4fc3bd; --accent-ink:#062223; --you:#173436; --good:#5cc98a; --bad:#ff8d82; --warn:#f2c265; --warn-bg:#3a2f14;
+  --series:#3987e5;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1416; --panel:#182024; --sunk:#11181b; --ink:#e6eced; --muted:#93a3a9; --line:#2b373c;
+  --accent:#4fc3bd; --accent-ink:#062223; --you:#173436; --good:#5cc98a; --bad:#ff8d82; --warn:#f2c265; --warn-bg:#3a2f14;
+  --series:#3987e5;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);display:flex;flex-direction:column}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px;cursor:pointer;min-height:34px}
+button:hover:not(:disabled){border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.quiet{background:transparent}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input,textarea{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{resize:vertical;font-family:var(--mono);font-size:12.5px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.mono{font-family:var(--mono);font-size:12.5px;word-break:break-word}
+header{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.02em}
+.status{display:flex;align-items:center;gap:8px;flex:1;min-width:180px;font-size:13px}
+.status .what{font-weight:500}
+.status .detail{color:var(--muted);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.dot.ready{background:var(--good)} .dot.busy{background:var(--accent);animation:pulse 1.2s ease-in-out infinite}
+.dot.wait{background:var(--warn)} .dot.bad{background:var(--bad)}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.dot.busy{animation:none}}
+.bar{display:flex;gap:6px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 350px}
+#chatcol{display:flex;flex-direction:column;min-height:0}
+#log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:min(720px,92%);background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px;align-self:flex-start}
+.msg.user{align-self:flex-end;background:var(--you);border-radius:14px 14px 4px 14px;border-color:transparent}
+.msg.system{background:transparent;border-style:dashed;border-radius:10px}
+.msg.error{border-color:var(--bad)} .msg.error .title{color:var(--bad)}
+.msg.organ{border-color:var(--accent);border-width:2px}
+.msg .meta{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--muted)}
+.msg .title{font-weight:600}
+.msg .text{white-space:pre-wrap;overflow-wrap:anywhere}
+.msg .answer{font-family:var(--mono);font-size:15px;background:var(--sunk);border-radius:8px;padding:6px 10px;margin-top:4px}
+details{margin-top:4px;font-size:12px;color:var(--muted)}
+details pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px var(--mono);max-height:260px;overflow:auto;margin:4px 0 0}
+table{border-collapse:collapse;width:100%;font:12px var(--mono)}
+td{border-top:1px solid var(--line);padding:3px 8px 3px 0;vertical-align:top;overflow-wrap:anywhere}
+.ask{align-self:stretch;max-width:760px;background:var(--panel);border:2px solid var(--warn);border-radius:12px;padding:12px 14px}
+.ask .kind{display:inline-block;background:var(--warn-bg);color:var(--warn);font:500 11px var(--mono);border-radius:6px;padding:1px 8px}
+.ask h3{margin:6px 0 2px;font-size:14px}
+.ask p{margin:2px 0;color:var(--muted);font-size:13px}
+.ask .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ask .rows{max-height:340px;overflow:auto;margin-top:8px}
+.ask .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
+.note{color:var(--bad)!important;font-weight:500}
+form#composer{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+#composer input{flex:1;min-width:0}
+aside{overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:4px 14px 20px}
+aside h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:16px 0 6px;font-weight:600}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}
+.kv b{font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+.case{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:12.5px;padding:4px 0;border-top:1px solid var(--line)}
+.pill{font:500 10.5px var(--mono);border:1px solid var(--line);border-radius:99px;padding:0 7px;height:fit-content;white-space:nowrap}
+.pill.example{border-color:var(--good);color:var(--good)} .pill.open{border-color:var(--warn);color:var(--warn)}
+.organcard{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.organcard .state{font:500 11px var(--mono)}
+.good{color:var(--good)} .bad{color:var(--bad)}
+.muted{color:var(--muted);font-size:12.5px}
+#chart{width:100%;height:130px;display:block}
+#chart text{font:10px var(--mono);fill:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(680px,94vw);max-height:92vh;padding:18px}
+dialog::backdrop{background:rgba(5,12,14,.55)}
+dialog h2{margin:0 0 4px;font-size:16px}
+.ex{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:6px}
+.filerow{display:flex;justify-content:space-between;align-items:end;gap:8px}
+.filerow input[type=file]{width:auto;background:none;border:0;padding:0;font-size:12px;max-width:60%}
+#login{margin:auto;width:min(360px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.hidden{display:none!important}
+#sidebtn{display:none}
+@media (max-width:860px){
+  main{grid-template-columns:minmax(0,1fr)}
+  aside{position:fixed;inset:0 0 0 auto;width:min(360px,90vw);transform:translateX(105%);transition:transform .2s;z-index:5}
+  body.side aside{transform:none;box-shadow:-12px 0 30px rgba(0,0,0,.25)}
+  header button{white-space:nowrap;padding-left:9px;padding-right:9px}
+  #sidebtn{display:inline-block}
+  header{padding:8px 10px} #log{padding:10px} form#composer{padding-left:10px;padding-right:10px}
+  .ask .row,.ex{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <h1 style="font-size:16px;margin:0 0 4px">Organ workshop</h1>
+  <div class="muted">Enter the access code printed in your notebook.</div>
+  <form id="loginform"><label for="code">Access code</label><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div id="loginerr" class="note" role="alert" style="margin:8px 0"></div><button class="primary" style="margin-top:8px;width:100%">Open</button></form>
+</div>
+
+<header class="app hidden">
+  <h1>Organ workshop</h1>
+  <div class="status" aria-live="polite"><span class="dot" id="dot"></span><span class="what" id="phase">connecting</span><span class="detail" id="detail"></span></div>
+  <div class="bar">
+    <button id="newbtn" class="primary">New task</button>
+    <button id="stopbtn" title="Stop the task being built">Stop</button>
+    <button id="resetbtn" class="quiet" title="Clear all organs and messages">Reset</button>
+    <button id="themebtn" class="quiet" title="Light or dark">Theme</button>
+    <button id="sidebtn" class="quiet">Panel</button>
+  </div>
+</header>
+
+<main class="app hidden">
+  <div id="chatcol">
+    <div id="log"><div id="msgs" style="display:contents"></div><div id="askbox" style="display:contents"></div></div>
+    <form id="composer"><input id="q" autocomplete="off" placeholder="Send a request to your organs" aria-label="Request for your organs"><button class="primary" id="sendbtn">Send</button></form>
+  </div>
+  <aside aria-label="State of the build">
+    <h2>Now</h2><div id="now" class="muted">Nothing is being built.</div>
+    <h2>Training</h2><div id="traininfo" class="muted">No organ has been trained yet.</div><svg id="chart" class="hidden" role="img" aria-label="Validation loss by training step"></svg>
+    <h2>Organs</h2><div id="organs" class="muted">None yet.</div>
+    <h2>Cases</h2><div id="cases" class="muted">The core lists a task's cases when you start one.</div>
+    <h2>Data</h2><div id="counts" class="kv"></div>
+    <h2>Left to the core and you</h2><div id="left" class="kv"></div>
+  </aside>
+</main>
+
+<dialog id="taskdlg">
+  <form id="taskform" method="dialog">
+    <h2>New task</h2>
+    <div class="muted">A small text task with one short, exact answer per request.</div>
+    <div id="samples" class="bar" style="flex-wrap:wrap;margin-top:8px"></div>
+    <label for="tname">Short name</label><input id="tname" placeholder="date_format">
+    <label for="tdesc">What should it do? Include what should be refused.</label><textarea id="tdesc" rows="3" style="font-family:var(--sans)"></textarea>
+    <label>Examples (a request, then the exact answer). Teaching is your job: give as many as you like.</label><div id="exs"></div><button type="button" id="addex" class="quiet">Add an example</button>
+    <div class="filerow"><label for="texs">More examples as a file or pasted: request, a tab, the answer (optional)</label><input type="file" data-for="texs" accept=".tsv,.txt,.csv,.jsonl" aria-label="Examples file"></div><textarea id="texs" rows="3"></textarea>
+    <label>The next two files are the test. The core never sees them and nothing trains on them.</label>
+    <div class="filerow"><label for="theld">Held-out answers, at least 30 lines: request, a tab, the answer</label><input type="file" data-for="theld" accept=".tsv,.txt,.csv,.jsonl" aria-label="Held-out answers file"></div><textarea id="theld" rows="3"></textarea>
+    <div class="filerow"><label for="tref">Requests that must be refused, at least 20 lines</label><input type="file" data-for="tref" accept=".txt" aria-label="Must-refuse file"></div><textarea id="tref" rows="3"></textarea>
+    <div class="filerow"><label for="tin">Real requests without answers (optional)</label><input type="file" data-for="tin" accept=".txt" aria-label="Real requests file"></div><textarea id="tin" rows="3"></textarea>
+    <div id="taskerr" class="note" role="alert" style="margin-top:8px"></div>
+    <div class="bar" style="justify-content:flex-end;margin-top:12px"><button type="button" id="cancel">Cancel</button><button class="primary" id="startbtn">Build organ</button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null) continue;
+    if (k === "class") n.className = v; else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  n.append(...kids.filter((k) => k != null));
+  return n;
+}
+let code = "", since = 0, epoch = "", askId = null, known = {}, statusAt = null, timer = null, offline = false;
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+if (store.get("theme")) document.documentElement.dataset.theme = store.get("theme");
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body === undefined ? "GET" : "POST",
+    headers: { "x-code": code, "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(data.error || ("The server answered " + r.status)); e.status = r.status; throw e; }
+  return data;
+}
+
+function showLogin(msg) {
+  clearTimeout(timer);
+  $("login").classList.remove("hidden");
+  document.querySelectorAll(".app").forEach((n) => n.classList.add("hidden"));
+  $("loginerr").textContent = msg || "";
+  $("code").focus();
+}
+async function open_(c) {
+  code = c.trim();
+  try { await api("/api/view?since=0"); }
+  catch (e) { return showLogin(e.message); }
+  store.set("code", code);
+  $("login").classList.add("hidden");
+  document.querySelectorAll(".app").forEach((n) => n.classList.remove("hidden"));
+  since = 0; epoch = ""; poll();
+}
+$("loginform").addEventListener("submit", (e) => { e.preventDefault(); open_($("code").value); });
+
+async function poll() {
+  clearTimeout(timer);
+  try {
+    const v = await api(`/api/view?since=${since}&epoch=${epoch}`);
+    offline = false;
+    render(v);
+  } catch (e) {
+    if (e.status === 401) return showLogin(e.message);
+    offline = true;
+    $("dot").className = "dot bad"; $("phase").textContent = "Connection lost";
+    $("detail").textContent = "Trying again. If the notebook stopped, run it again for a new link.";
+  }
+  timer = setTimeout(poll, 1000);
+}
+
+function clock(s) { s = Math.max(0, Math.round(s)); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s` : `${Math.floor(s / 3600)}h ${String(Math.floor(s / 60) % 60).padStart(2, "0")}m`; }
+
+function message(ev) {
+  const role = ev.role;
+  const n = el("div", { class: "msg " + role },
+    el("div", { class: "meta" }, el("span", { class: "title", text: ev.title }),
+      el("span", { text: new Date(ev.t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) })));
+  if (ev.text) n.append(el("div", { class: ev.code ? "answer" : "text", text: ev.text }));
+  if (ev.rows && ev.rows.length) n.append(el("details", {}, el("summary", { text: "Show" }),
+    el("table", {}, ...ev.rows.map((r) => el("tr", {}, ...r.map((c) => el("td", { text: c })))))));
+  if (ev.card) n.append(el("table", {}, ...Object.entries(ev.card).map(([k, v]) =>
+    el("tr", {}, el("td", { text: k.replace(/_/g, " ") }), el("td", { text: Array.isArray(v) ? v.join("  |  ") : String(v ?? "") })))));
+  if (ev.detail) n.append(el("details", {}, el("summary", { text: role === "core" ? "Core's reasoning" : "Details" }), el("pre", { text: ev.detail })));
+  return n;
+}
+
+/* ---------------------------------------------------------------- the cards the core's asks become */
+const ASK_NAMES = { case: "CASE", question: "QUESTION", answers: "ANSWER", inputs: "INPUTS", refusals: "REFUSE-EXAMPLES" };
+function askCard(a) {
+  const kind = a.kind === "lines" ? a.purpose : a.kind;
+  const box = el("div", { class: "ask", role: "form", "aria-label": "The core asks you" }, el("span", { class: "kind", text: ASK_NAMES[kind] || kind }));
+  const err = el("p", { class: "note", role: "alert" });
+  const send = async (value) => {
+    box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    try { await api("/api/reply", { id: a.id, value }); poll(); }
+    catch (e) { err.textContent = e.message; box.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
+  };
+  const actions = el("div", { class: "actions" });
+  if (a.kind === "case") {
+    box.append(el("h3", { text: a.refusal ? "Give a request that should be refused" : "Give one example of this case" }),
+      el("p", { text: `${a.category}: ${a.case}` }));
+    const list = el("div", { class: "rows" }), rows = [];
+    const add = () => {
+      const q = el("input", { autocomplete: "off", "aria-label": "Request", placeholder: "request" });
+      const out = a.refusal ? null : el("input", { autocomplete: "off", "aria-label": "Exact answer you want", placeholder: "exact answer you want" });
+      if (out) q.addEventListener("input", () => { if (known[q.value.trim()] && !out.value) out.value = known[q.value.trim()]; });
+      rows.push([q, out]); list.append(el("div", { class: "row" }, q, out)); return q;
+    };
+    add();
+    let fileText = "";
+    const file = el("input", { type: "file", accept: ".txt,.tsv,.csv,.jsonl", "aria-label": "Examples from a file",
+      onchange: async (e) => { fileText = e.target.files[0] ? await e.target.files[0].text() : ""; } });
+    box.append(list, el("button", { class: "quiet", text: "Add another", onclick: () => add().focus() }),
+      el("p", { text: a.refusal ? "Give as many as you like, typed or as a file with one request per line." : "Give as many as you like, typed or as a file (input and answer: tab, CSV or JSON lines)." }), file);
+    actions.append(el("button", { class: "primary", text: "Send", onclick: () => send(a.refusal
+        ? { action: "give", inputs: rows.map((r) => r[0].value), file_text: fileText }
+        : { action: "give", rows: rows.map((r) => [r[0].value, r[1].value]), file_text: fileText }) }),
+      el("button", { text: "I have none", onclick: () => send({ action: "skip" }) }),
+      el("button", { text: "This case does not apply", onclick: () => send({ action: "na" }) }));
+  } else if (a.kind === "lines") {
+    const what = a.purpose === "inputs" ? "real requests from your own work, without answers" : "requests that should be refused";
+    box.append(el("h3", { text: `The core asks for ${a.n} ${what}` }),
+      el("p", { text: (a.purpose === "inputs" && a.prefill.length ? `Filled from your file (${a.file_left} unused lines). ` : "One per line. ") + "Send as many as you like: more, fewer or none." }));
+    const t = el("textarea", { rows: "8", "aria-label": what }); t.value = a.prefill.join("\n"); box.append(t);
+    const file = el("input", { type: "file", accept: ".txt,.tsv,.csv,.jsonl", "aria-label": "Add lines from a file",
+      onchange: async (e) => { if (e.target.files[0]) t.value = [t.value, await e.target.files[0].text()].filter(Boolean).join("\n"); } });
+    box.append(file);
+    if ((a.rest || []).length > a.prefill.length) box.append(el("button", { class: "quiet", text: `Put all ${a.rest.length} unused lines of your file here`, onclick: () => { t.value = a.rest.join("\n"); } }));
+    actions.append(el("button", { class: "primary", text: "Send these", onclick: () => send({ lines: t.value.split("\n") }) }),
+      el("button", { text: "I have none", onclick: () => send({ lines: [] }) }));
+  } else if (a.kind === "answers") {
+    const filled = a.prefill.filter(Boolean).length;
+    box.append(el("h3", { text: `${a.inputs.length} answers needed` }), el("p", { text: a.why }));
+    if (filled) box.append(el("p", { text: `${filled} are pre-filled from the sample task's own answers. Check them before sending.` }));
+    const fields = a.inputs.map((q, i) => el("input", { "aria-label": "Answer for " + q, autocomplete: "off", value: a.prefill[i] || "" }));
+    box.append(el("div", { class: "rows" }, ...a.inputs.map((q, i) => el("div", { class: "row" }, el("div", { class: "mono", text: q }), fields[i]))));
+    actions.append(el("button", { class: "primary", text: "Send answers", onclick: () => {
+      const got = fields.map((f) => f.value.trim()), empty = got.findIndex((x) => !x);
+      if (empty >= 0) { err.textContent = `Answer ${empty + 1} is empty.`; fields[empty].focus(); return; }
+      send({ answers: got });
+    } }));
+  } else {
+    box.append(el("h3", { text: "The core has a question" }), el("p", { text: a.question }));
+    const t = el("input", { "aria-label": "Your answer", autocomplete: "off" }); box.append(t);
+    actions.append(el("button", { class: "primary", text: "Send answer", onclick: () => send({ answer: t.value }) }),
+      el("button", { text: "Skip", onclick: () => send({ answer: "" }) }));
+  }
+  if (a.note) box.append(el("p", { class: "note", text: a.note }));
+  box.append(err, actions);
+  return box;
+}
+
+/* ---------------------------------------------------------------- render */
+function kv(node, obj) {
+  node.replaceChildren(...Object.entries(obj || {}).filter(([, v]) => v != null).flatMap(([k, v]) => [el("span", { text: k }), el("b", { text: String(v) })]));
+}
+function render(v) {
+  const log = $("log"), stick = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  if (v.epoch !== epoch) { epoch = v.epoch; since = 0; $("msgs").replaceChildren(); askId = null; $("askbox").replaceChildren(); }
+  let added = false;
+  for (const ev of v.events) if (ev.seq > since) { $("msgs").append(message(ev)); since = ev.seq; added = true; }
+  const id = v.ask ? v.ask.id : null;
+  if (id !== askId) { askId = id; $("askbox").replaceChildren(...(v.ask ? [askCard(v.ask)] : [])); added = true;
+    if (v.ask && !matchMedia("(max-width:860px)").matches) $("askbox").querySelector("input,textarea")?.focus({ preventScroll: true }); }
+  if (added && (stick || v.ask)) log.scrollTop = log.scrollHeight;
+
+  const s = v.status, side = v.side;
+  $("dot").className = "dot " + (s.phase === "failed" ? "bad" : v.ask ? "wait" : side.busy || !side.ready ? "busy" : "ready");
+  $("phase").textContent = s.phase;
+  $("detail").textContent = `${s.detail ? s.detail + " · " : ""}${side.ready && !side.busy ? "" : clock(s.elapsed)}`;
+  $("newbtn").disabled = !side.ready || side.busy;
+  $("stopbtn").disabled = !side.busy || v.stopping;
+  $("sendbtn").disabled = !side.ready || side.busy;
+  $("now").textContent = side.task ? `Task “${side.task}”${side.busy ? "" : " (finished)"} · ${v.core_calls} core calls${side.mode === "scripted" ? " · SCRIPTED CORE" : ""}` : "Nothing is being built.";
+
+  const t = v.train;
+  if (t.last) {
+    $("traininfo").textContent = `Run ${t.run}: step ${t.last.step} of at most ${t.last.total}, validation loss ${t.last.val_loss.toFixed(3)}` +
+      (side.busy && t.last.eta != null && t.last.step < t.last.total ? `, at most ${clock(t.last.eta)} left` : "");
+    chart(t.points);
+  } else { $("traininfo").textContent = "No organ has been trained yet."; $("chart").classList.add("hidden"); }
+
+  if (side.organs.length) $("organs").replaceChildren(...side.organs.map((o) => el("div", { class: "organcard" },
+    el("div", {}, el("strong", { text: o.name }), " ", el("span", { class: "state " + (o.certified ? "good" : "bad"), text: o.certified ? "✓ registered" : "✕ not registered" })),
+    o.description ? el("div", { text: o.description }) : null,
+    o.score ? el("div", { class: "muted", text: `certification: ${o.score[0]}/${o.score[1]} right, ${o.score[2]}/${o.score[3]} refused` }) : null,
+    o.gate_user_accuracy != null ? el("div", { class: "muted", text: `gate on held-out answers: ${Math.round(o.gate_user_accuracy * 100)}% after ${o.trainings} training(s)` }) : null,
+    !o.certified && o.reason ? el("div", { class: "muted", text: o.reason }) : null)));
+  else $("organs").textContent = "None yet.";
+
+  if (side.cases.length) $("cases").replaceChildren(...side.cases.map((c) => el("div", { class: "case" },
+    el("span", { class: "pill " + c.state, text: c.state === "example" ? `${c.examples} example${c.examples === 1 ? "" : "s"}` : c.state }),
+    el("span", { text: `${c.n}. ${c.text}`, title: c.category }))));
+  else $("cases").textContent = "The core lists a task's cases when you start one.";
+  kv($("counts"), side.counts); kv($("left"), side.left);
+}
+
+/* one series: validation loss by step, with a hover read-out */
+function chart(points) {
+  const svg = $("chart"); svg.classList.remove("hidden");
+  const W = svg.clientWidth || 320, H = 130, L = 34, R = 8, T = 8, B = 18;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  const x0 = xs[0], x1 = Math.max(xs[xs.length - 1], x0 + 1), top = Math.max(...ys, 0.01);
+  const X = (v) => L + ((v - x0) / (x1 - x0)) * (W - L - R), Y = (v) => T + (1 - v / top) * (H - T - B);
+  const s = (tag, attrs, text) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
+  const grid = [0, top / 2, top].flatMap((g) => [s("line", { x1: L, x2: W - R, y1: Y(g), y2: Y(g), stroke: "var(--line)" }),
+    s("text", { x: L - 4, y: Y(g) + 3, "text-anchor": "end" }, g.toFixed(g < 1 ? 2 : 1))]);
+  const path = points.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const end = points[points.length - 1];
+  const read = s("text", { x: W - R, y: T + 8, "text-anchor": "end" }, "");
+  const dot = s("circle", { r: 4, cx: X(end[0]), cy: Y(end[1]), fill: "var(--series)", stroke: "var(--panel)", "stroke-width": 2 });
+  svg.replaceChildren(...grid, s("path", { d: path, fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round" }), dot,
+    s("text", { x: L, y: H - 4 }, `step ${x0}`), s("text", { x: W - R, y: H - 4, "text-anchor": "end" }, `${end[0]}`), read);
+  svg.onpointermove = (e) => {
+    const box = svg.getBoundingClientRect(), px = ((e.clientX - box.left) / box.width) * W;
+    const p = points.reduce((a, b) => (Math.abs(X(b[0]) - px) < Math.abs(X(a[0]) - px) ? b : a));
+    dot.setAttribute("cx", X(p[0])); dot.setAttribute("cy", Y(p[1])); read.textContent = `step ${p[0]}: ${p[1].toFixed(3)}`;
+  };
+  svg.onpointerleave = () => { dot.setAttribute("cx", X(end[0])); dot.setAttribute("cy", Y(end[1])); read.textContent = ""; };
+}
+
+/* ---------------------------------------------------------------- controls */
+function exRow(q = "", a = "") {
+  const row = el("div", { class: "ex" });
+  row.append(el("input", { placeholder: "request", "aria-label": "Example request", value: q }),
+    el("input", { placeholder: "exact answer", "aria-label": "Example answer", value: a }),
+    el("button", { type: "button", class: "quiet", text: "Remove", onclick: () => row.remove() }));
+  $("exs").append(row);
+}
+$("addex").onclick = () => exRow();
+$("newbtn").onclick = async () => {
+  $("taskerr").textContent = "";
+  if (!$("exs").children.length) { exRow(); exRow(); exRow(); }
+  $("taskdlg").showModal();
+  const list = await api("/api/samples").catch(() => []);
+  $("samples").replaceChildren(el("span", { class: "muted", text: "Fill with a sample:" }), ...list.map((d) =>
+    el("button", { type: "button", text: d.name, onclick: () => {
+      $("tname").value = d.name; $("texs").value = ""; $("tdesc").value = d.description; $("exs").replaceChildren(); d.examples.forEach(([q, a]) => exRow(q, a));
+      $("theld").value = d.heldout_text; $("tref").value = d.refusals_text; $("tin").value = d.inputs_text; known = d.known_answers;
+    } })));
+};
+$("cancel").onclick = () => $("taskdlg").close();
+document.querySelectorAll("input[type=file]").forEach((f) => f.addEventListener("change", async () => {
+  if (f.files[0]) $(f.dataset.for).value = await f.files[0].text();
+}));
+$("taskform").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("startbtn").disabled = true;
+  try {
+    await api("/api/task", { name: $("tname").value, description: $("tdesc").value,
+      examples: [...$("exs").children].map((r) => [r.children[0].value, r.children[1].value]),
+      examples_text: $("texs").value, heldout_text: $("theld").value, refusals_text: $("tref").value, inputs_text: $("tin").value, known_answers: known });
+    $("taskdlg").close(); poll();
+  } catch (err) { $("taskerr").textContent = err.message; }
+  $("startbtn").disabled = false;
+});
+$("composer").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("q").value.trim();
+  if (!text) return;
+  try { await api("/api/query", { text }); $("q").value = ""; poll(); }
+  catch (err) { alert(err.message); }
+});
+$("stopbtn").onclick = () => api("/api/stop", {}).then(poll);
+$("resetbtn").onclick = () => { if (confirm("Clear all organs and messages of this session?")) api("/api/reset", {}).then(() => { known = {}; poll(); }); };
+$("sidebtn").onclick = () => document.body.classList.toggle("side");
+$("log").addEventListener("click", () => document.body.classList.remove("side"));
+$("themebtn").onclick = () => {
+  const now = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
+  const next = now === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next; store.set("theme", next);
+};
+
+const fromLink = new URLSearchParams(location.hash.slice(1)).get("code");
+if (fromLink) history.replaceState(null, "", location.pathname);
+const saved = fromLink || store.get("code");
+if (saved) open_(saved); else showLogin("");
+</script>
+</body>
+</html>

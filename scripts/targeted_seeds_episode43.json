@@ -1,0 +1,10 @@
+[
+  {
+    "query": "remove the reporting agent's read access to the metric repo",
+    "answer": "{\"action\": \"revoke_scope\", \"agent\": \"reporting\", \"resource\": \"metric\"}"
+  },
+  {
+    "query": "grant the auditor agent read access to the product repo for 5d",
+    "answer": "{\"action\": \"grant_scope\", \"agent\": \"auditor\", \"resource\": \"product\", \"access\": \"read\", \"ttl\": \"5d\"}"
+  }
+]

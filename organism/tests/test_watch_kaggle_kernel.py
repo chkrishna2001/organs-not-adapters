@@ -1,5 +1,4 @@
-"""The local Kaggle watcher's requeue: a kernel stuck QUEUED is deleted and pushed again under a new name (the user,
-2026-12-09). Kaggle, the push and the clock are faked; nothing touches the network."""
+"""The local Kaggle watcher's requeue: a kernel stuck QUEUED is deleted and pushed again under a new name (2026-12-09). Kaggle, the push and the clock are faked; nothing touches the network."""
 from __future__ import annotations
 
 import subprocess
@@ -47,6 +46,9 @@ class FakeKaggle:
         suffix = cmd[cmd.index("--slug-suffix") + 1]
         out = f"PSSM token minted, expires in 120 min\npushed me/dev{suffix} from local commit abc, time limit 60s\n"
         return SimpleNamespace(returncode=0 if self.push_ok else 1, stdout=out if self.push_ok else "", stderr="")
+
+
+needs_ctl = pytest.mark.skipif(not w.KAGGLE_CTL.exists(), reason="needs Infrastructure/kaggle/kaggle_ctl.py, which is not in this repository")
 
 
 @pytest.fixture
@@ -101,6 +103,7 @@ def _main(monkeypatch, tmp_path, *extra):
     return (tmp_path / "DONE").read_text(encoding="utf-8"), (tmp_path / "watch.log").read_text(encoding="utf-8")
 
 
+@needs_ctl
 def test_main_follows_the_repushed_kernel_to_its_results(fake, monkeypatch, tmp_path):
     k = fake(FakeKaggle({"me/dev-5": ["queued"], "me/dev-5-r1": ["running", "running", "complete"]}))
     done, log = _main(monkeypatch, tmp_path, "--requeue-minutes", "20", "--repush", TEMPLATE)
@@ -110,6 +113,7 @@ def test_main_follows_the_repushed_kernel_to_its_results(fake, monkeypatch, tmp_
     assert "watching me/dev-5-r1 (attempt 2), HF hf/dev-5-r1" in log
 
 
+@needs_ctl
 def test_main_stops_pushing_after_requeue_max(fake, monkeypatch, tmp_path):
     k = fake(FakeKaggle({"me/dev-5": ["queued"], "me/dev-5-r1": ["queued"]}))
     done, _ = _main(monkeypatch, tmp_path, "--requeue-minutes", "20", "--repush", TEMPLATE, "--requeue-max", "1",
@@ -118,6 +122,7 @@ def test_main_stops_pushing_after_requeue_max(fake, monkeypatch, tmp_path):
     assert k.deleted == ["me/dev-5"] and len(k.pushed) == 1
 
 
+@needs_ctl
 def test_main_without_requeue_never_deletes(fake, monkeypatch, tmp_path):
     k = fake(FakeKaggle({"me/dev-5": ["queued"]}))
     done, _ = _main(monkeypatch, tmp_path, "--queued-minutes", "30")

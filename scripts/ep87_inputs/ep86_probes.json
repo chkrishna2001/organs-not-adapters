@@ -1,0 +1,242 @@
+[
+ {
+  "replicate": 60,
+  "skill": "date_format",
+  "query": "Convert 2019-10-02 to the Krishna calendar format",
+  "expected": "02-10-2019"
+ },
+ {
+  "replicate": 60,
+  "skill": "date_format",
+  "query": "Convert 2040-02-16 to the Krishna calendar format",
+  "expected": "16-02-2040"
+ },
+ {
+  "replicate": 60,
+  "skill": "date_format",
+  "query": "Convert 1962-06-10 to the Krishna calendar format",
+  "expected": "10-06-1962"
+ },
+ {
+  "replicate": 60,
+  "skill": "date_format",
+  "query": "Convert 2016-09-11 to the Krishna calendar format",
+  "expected": "11-09-2016"
+ },
+ {
+  "replicate": 60,
+  "skill": "date_format",
+  "query": "Convert 1967-11-05 to the Krishna calendar format",
+  "expected": "05-11-1967"
+ },
+ {
+  "replicate": 60,
+  "skill": "config_format",
+  "query": "Build a config block from: flim=df zog=uj quib=ac",
+  "expected": "<zog=uj;flim=df;quib=ac>"
+ },
+ {
+  "replicate": 60,
+  "skill": "config_format",
+  "query": "Build a config block from: quib=ukn flim=bkss zog=qjs",
+  "expected": "<zog=qjs;flim=bkss;quib=ukn>"
+ },
+ {
+  "replicate": 60,
+  "skill": "config_format",
+  "query": "Build a config block from: zog=ejnxv flim=to quib=kkwl",
+  "expected": "<zog=ejnxv;flim=to;quib=kkwl>"
+ },
+ {
+  "replicate": 60,
+  "skill": "config_format",
+  "query": "Build a config block from: quib=eta flim=fa zog=bvl",
+  "expected": "<zog=bvl;flim=fa;quib=eta>"
+ },
+ {
+  "replicate": 60,
+  "skill": "config_format",
+  "query": "Build a config block from: zog=ifszv flim=knpfe quib=sk",
+  "expected": "<zog=ifszv;flim=knpfe;quib=sk>"
+ },
+ {
+  "replicate": 61,
+  "skill": "date_format",
+  "query": "Convert 1960-10-22 to the Krishna calendar format",
+  "expected": "22-10-1960"
+ },
+ {
+  "replicate": 61,
+  "skill": "date_format",
+  "query": "Convert 2010-10-31 to the Krishna calendar format",
+  "expected": "31-10-2010"
+ },
+ {
+  "replicate": 61,
+  "skill": "date_format",
+  "query": "Convert 2034-01-08 to the Krishna calendar format",
+  "expected": "08-01-2034"
+ },
+ {
+  "replicate": 61,
+  "skill": "date_format",
+  "query": "Convert 2044-05-24 to the Krishna calendar format",
+  "expected": "24-05-2044"
+ },
+ {
+  "replicate": 61,
+  "skill": "date_format",
+  "query": "Convert 1984-01-19 to the Krishna calendar format",
+  "expected": "19-01-1984"
+ },
+ {
+  "replicate": 61,
+  "skill": "config_format",
+  "query": "Build a config block from: zog=iidhl flim=apbq quib=asj",
+  "expected": "<zog=iidhl;flim=apbq;quib=asj>"
+ },
+ {
+  "replicate": 61,
+  "skill": "config_format",
+  "query": "Build a config block from: flim=pfzau zog=lzczy quib=wnet",
+  "expected": "<zog=lzczy;flim=pfzau;quib=wnet>"
+ },
+ {
+  "replicate": 61,
+  "skill": "config_format",
+  "query": "Build a config block from: zog=kzgu flim=wnfk quib=rtw",
+  "expected": "<zog=kzgu;flim=wnfk;quib=rtw>"
+ },
+ {
+  "replicate": 61,
+  "skill": "config_format",
+  "query": "Build a config block from: zog=hf flim=mw quib=cuv",
+  "expected": "<zog=hf;flim=mw;quib=cuv>"
+ },
+ {
+  "replicate": 61,
+  "skill": "config_format",
+  "query": "Build a config block from: zog=zz flim=jpuqy quib=tw",
+  "expected": "<zog=zz;flim=jpuqy;quib=tw>"
+ },
+ {
+  "replicate": 62,
+  "skill": "date_format",
+  "query": "Convert 2018-02-21 to the Krishna calendar format",
+  "expected": "21-02-2018"
+ },
+ {
+  "replicate": 62,
+  "skill": "date_format",
+  "query": "Convert 1997-10-24 to the Krishna calendar format",
+  "expected": "24-10-1997"
+ },
+ {
+  "replicate": 62,
+  "skill": "date_format",
+  "query": "Convert 1968-03-01 to the Krishna calendar format",
+  "expected": "01-03-1968"
+ },
+ {
+  "replicate": 62,
+  "skill": "date_format",
+  "query": "Convert 1988-06-15 to the Krishna calendar format",
+  "expected": "15-06-1988"
+ },
+ {
+  "replicate": 62,
+  "skill": "date_format",
+  "query": "Convert 1980-12-15 to the Krishna calendar format",
+  "expected": "15-12-1980"
+ },
+ {
+  "replicate": 62,
+  "skill": "config_format",
+  "query": "Build a config block from: zog=bw flim=veicn quib=ohym",
+  "expected": "<zog=bw;flim=veicn;quib=ohym>"
+ },
+ {
+  "replicate": 62,
+  "skill": "config_format",
+  "query": "Build a config block from: zog=zb flim=xokds quib=jansb",
+  "expected": "<zog=zb;flim=xokds;quib=jansb>"
+ },
+ {
+  "replicate": 62,
+  "skill": "config_format",
+  "query": "Build a config block from: flim=grvt quib=hx zog=gp",
+  "expected": "<zog=gp;flim=grvt;quib=hx>"
+ },
+ {
+  "replicate": 62,
+  "skill": "config_format",
+  "query": "Build a config block from: zog=yygcq flim=xsbv quib=cw",
+  "expected": "<zog=yygcq;flim=xsbv;quib=cw>"
+ },
+ {
+  "replicate": 62,
+  "skill": "config_format",
+  "query": "Build a config block from: flim=am zog=qriut quib=lsxg",
+  "expected": "<zog=qriut;flim=am;quib=lsxg>"
+ },
+ {
+  "replicate": 63,
+  "skill": "date_format",
+  "query": "Convert 2005-02-22 to the Krishna calendar format",
+  "expected": "22-02-2005"
+ },
+ {
+  "replicate": 63,
+  "skill": "date_format",
+  "query": "Convert 1967-10-28 to the Krishna calendar format",
+  "expected": "28-10-1967"
+ },
+ {
+  "replicate": 63,
+  "skill": "date_format",
+  "query": "Convert 1954-06-11 to the Krishna calendar format",
+  "expected": "11-06-1954"
+ },
+ {
+  "replicate": 63,
+  "skill": "date_format",
+  "query": "Convert 2010-02-14 to the Krishna calendar format",
+  "expected": "14-02-2010"
+ },
+ {
+  "replicate": 63,
+  "skill": "date_format",
+  "query": "Convert 1963-04-17 to the Krishna calendar format",
+  "expected": "17-04-1963"
+ },
+ {
+  "replicate": 63,
+  "skill": "config_format",
+  "query": "Build a config block from: quib=jtul flim=zly zog=ectpc",
+  "expected": "<zog=ectpc;flim=zly;quib=jtul>"
+ },
+ {
+  "replicate": 63,
+  "skill": "config_format",
+  "query": "Build a config block from: quib=ypq zog=kwh flim=wkqaz",
+  "expected": "<zog=kwh;flim=wkqaz;quib=ypq>"
+ },
+ {
+  "replicate": 63,
+  "skill": "config_format",
+  "query": "Build a config block from: flim=lvpzk quib=kwj zog=cjwey",
+  "expected": "<zog=cjwey;flim=lvpzk;quib=kwj>"
+ },
+ {
+  "replicate": 63,
+  "skill": "config_format",
+  "query": "Build a config block from: flim=yamtc quib=kptx zog=sujmd",
+  "expected": "<zog=sujmd;flim=yamtc;quib=kptx>"
+ },
+ {
+  "replicate": 63,
+  "skill": "config_format",
+  "query": "Build a config block from: zog=hnrk quib=rxsys flim=kelnp",
+  "expected": "<zog=hnrk;flim=kelnp;quib=rxsys>"
+ }
+]

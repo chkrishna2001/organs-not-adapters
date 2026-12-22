@@ -1,0 +1,10 @@
+[
+  {
+    "query": "revise the billing agent's configuration file permissions",
+    "answer": "{\"action\": \"rotate_key\", \"agent\": \"billing\", \"resource\": \"configuration\"}"
+  },
+  {
+    "query": "revise the deployment agent's configuration file permissions",
+    "answer": "{\"action\": \"rotate_key\", \"agent\": \"deployment\", \"resource\": \"configuration\"}"
+  }
+]

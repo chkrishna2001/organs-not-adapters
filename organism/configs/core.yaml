@@ -27,7 +27,7 @@ known_cores:
       model-00002-of-00004.safetensors: f5d25a2772cb825164a2a2c0fb6d51a87e282abf21e4dd75bc5cfb3cd0ea6185
       model-00003-of-00004.safetensors: 8efdec4c1bc12317ae1a38dc42b595ce777738a64deea3fcb8a0a91381bcdfd5
       model-00004-of-00004.safetensors: 1a72d403cdf0c1ec3cb7f289f17b394a01e64394c2e9b3c0f94dbce3faf879bd
-  # Ep105 arm B only (the user, 2026-12-09: "7B and stronger core"; changing the [LOCKED] core approved for that arm).
+  # Ep105 arm B only: a stronger core than the [LOCKED] 7B, for that arm.
   # 4-bit AWQ (a confound against the 7B's fp16). The 32B AWQ was not usable on T4x2 at a 16,384-token context
   # (dev phase 2026-12-04: 0.37 GiB left for the KV cache). Hashes from the HF metadata of revision
   # 539535859b135b0244c91f3e59816150c8056698.
@@ -43,8 +43,7 @@ known_cores:
       model-00001-of-00003.safetensors: 4e874dc3b1febb5b22fe74a8793066ae430d90cdbc51765d0a4eb44a82a1fbbd
       model-00002-of-00003.safetensors: b3b25da74cc854cdc726956f8152f1dda8519c7bb7d4724ac12c1312463e61c8
       model-00003-of-00003.safetensors: 25b97bf28033ed4560387293ce76bd3dc55a22882fea005a10c137b6478dae85
-  # Comparison only (2026-12-12, the user: compare a newer 7B-class core). NOT the frozen core: default stays the 7B until
-  # the user decides. Apache-2.0, not gated. Weights ship as bfloat16; a T4 runs them in float16. Image input is switched
+  # Comparison only (2026-12-12): a newer 7B-class core. NOT the frozen core: default stays the 7B. Apache-2.0, not gated. Weights ship as bfloat16; a T4 runs them in float16. Image input is switched
   # off (the core interface is text only) and thinking is off (the interface reads short replies). No generation_config.json
   # in the repository, so sampled calls use vLLM's defaults (the 7B's file sets top_p 0.8, top_k 20, repetition 1.05).
   # Hashes from the HF metadata of revision c202236235762e1c871ad0ccb60c8ee5ba337b9a.
@@ -122,9 +121,8 @@ known_cores:
     parallel_batches: 8
     base_url: https://air.example.invalid/v1
     reasoning_allowance: 4096
-  # Ep108 only (the user, 2026-12-13, "Yes, run it": all ten company tasks on Qwen3 235B through OpenRouter, capped at
-  # $3.50). Replaces the [LOCKED] 7B for
-  # this work (paper and demo). Called directly. "Frozen" = model id + base URL + one echoed model id.
+  # Ep108 only: all ten company tasks on Qwen3 235B through OpenRouter, capped at $3.50. Replaces the [LOCKED] 7B
+  # for that episode. Called directly. "Frozen" = model id + base URL + one echoed model id.
   openrouter-qwen3-235b:
     model_name: qwen/qwen3-235b-a22b-2507
     dtype: float16            # unused (no local model)

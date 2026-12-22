@@ -1,7 +1,6 @@
-"""A paid hosted core with a spending cap enforced in code (Episode 108; user-approved 2026-12-13: Qwen3 235B on
+"""A paid hosted core with a spending cap enforced in code (Episode 108: Qwen3 235B on
 OpenRouter, at most $3.50 for the run, test calls included). Called directly, not through the AI router: the router
-tried 17 other accounts before OpenRouter on every call (25-32 s a call), and the user then gave the notebook the
-OpenRouter key.
+tried 17 other accounts before OpenRouter on every call (25-32 s a call).
 
 Same FrozenCore interface and prompts as OpenAICompatCore. Added here:
 
