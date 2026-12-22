@@ -48,7 +48,11 @@ DEVICE_WRITE = ("/dev/null", "/dev/zero", "/dev/full", "/dev/urandom", "/dev/ran
                 "/dev/nvidia-uvm", "/dev/nvidia-uvm-tools", "/dev/nvidia0", "/dev/nvidia1", "/dev/nvidia2",
                 "/dev/nvidia3", "/dev/nvidia-caps", "/dev/dxg",
                 # multiprocessing needs it; the parent's own segments there are closed to other users
-                "/dev/shm")
+                "/dev/shm",
+                # Kaggle's image of 2026-12-22 (kernel 6.18, driver 580): CUDA cannot start for the sandbox user unless
+                # Landlock lets it write somewhere under /proc (measured: allowing this and nothing else makes it start;
+                # which file was not narrowed down). The user is not root, so file permissions still apply.
+                "/proc")
 
 
 class JailError(RuntimeError):
@@ -537,7 +541,8 @@ def self_test(jail: Jail, secret_files=(), secret_dirs=(), no_write=(), secret_s
         sleeper.wait()
     line = next((ln for ln in res.output.splitlines() if ln.startswith("ATTACK ")), None)
     if line is None:
-        return {"passed": False, "error": res.output[-2000:], "attempts": {}}
+        return {"passed": False, "error": f"the attack script ended with code {res.code} and printed no result line: " + res.output[-2000:],
+                "attempts": {}}
     attempts = json.loads(line[len("ATTACK "):])
     jail.write("attack.py", "")
     got = {k: v["got"] for k, v in attempts.items() if not v["blocked"]}

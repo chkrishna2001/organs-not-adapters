@@ -18,6 +18,7 @@ The task generators and their keyed-hash secrets are in `organism/eval/`, so the
 |---|---|
 | `organism/agent/` | the sandboxed core: its actions, the jail, the simulated user, the registration gate, the starter scripts it is given |
 | `organism/core/` | backends for the frozen core (local, vLLM, hosted) |
+| `organism/demo/` | the live demo (server, page, notebook builder) |
 | `organism/organs/` | the organ model, tokenizer and trainer |
 | `organism/loop/` | earlier harness-driven versions of the lifecycle |
 | `organism/eval/` | task generators and the simulated user for earlier runs |
@@ -26,7 +27,7 @@ The task generators and their keyed-hash secrets are in `organism/eval/`, so the
 | `organism/tests/` | tests |
 | `scripts/` | the development run, the controls, the post-run audit, the run watcher and the Kaggle launchers |
 
-Not included: the scripts for the cost timing, the organ reuse test and the hosted-core run's serving setup, and the demo notebooks.
+`ui/` holds two earlier local demo pages. Not included: the scripts for the cost timing, the organ reuse test and the hosted-core run's serving setup, and older notebooks that needed a private repository.
 
 ## Install
 
@@ -64,13 +65,31 @@ python scripts/controls_run.py --out /tmp/c --runs facility_queue:r1 --smoke
 
 Hosted-core entries in `core.yaml` whose address is `example.invalid` are placeholders: put your own OpenAI-compatible endpoint there.
 
+## Live demo
+
+A chat page in which the core builds an organ for one of three listed tasks, or for a task of your own, then routes and answers requests with it. Development work, **not part of the paper and not evidence**. It also changes the core loop (`organism/agent/`); the code as it stood before the demo was added is the tag `paper-snapshot`.
+
+The listed tasks (dock_urgency, facility_queue, parcel_band) are the three that passed most often in an earlier screening, so they are not a fair sample, and the stand-in user is the task generator.
+
+| Setup | Tested | Result or status |
+|---|---|---|
+| Modal, Llama 3.3 70B (4-bit) core, the three listed tasks | yes, one launch each (2026-12-22) | 3 of 3 built and registered; 11 of 12 chat requests right, 3 of 3 not-built requests refused |
+| Modal, same core, tasks of your own | yes, 4 runs (2026-12-22); **not working yet** | **0 of 4 passed**. The example files were written by an AI assistant, not independent data |
+| 4-bit Qwen2.5-7B core on one T4 (on Kaggle, standing in for Colab) | yes (2026-12-21 and 22) | fresh builds passed: dock_urgency 5 of 5, facility_queue 4 of 7, **parcel_band 1 of 9 (0 of 4 after the reply-reading fix)** |
+| The Colab notebook on Colab itself | **this build: no** | an earlier build was run once by the author and failed on a task of their own. The notebook uses the 7B, not Modal, and cannot hold the 70B |
+| Hosted OpenAI-compatible API as the core | **no** | only a local fake server in the unit tests |
+
+- **Colab:** open `notebooks/organism_live_demo.ipynb` on a T4. It carries the code inside itself. Rebuild it with `python -m organism.demo.notebook`.
+- **Your own Modal account:** `modal run scripts/modal_demo_run.py::fetch`, then `python scripts/modal_demo_run.py secret --access-file <file outside the repo>`, then `modal deploy scripts/modal_demo_run.py`. This costs money; an A100 serves the core.
+- **Your own endpoint (untested):** `python -m organism.demo.server --core-url https://<host>/v1 --core-model <id>`, key on stdin. The sandbox needs a Linux root machine with a GPU.
+
 ## Tests
 
 ```bash
 python -m pytest
 ```
 
-Some tests belong to code or data that is not in this repository (the web demo, the episode drivers and early experiments) and fail here for that reason. The sandbox tests need Linux and root.
+Three tests of the Kaggle watcher need a helper tool that is not in this repository and are skipped. The Modal app also needs `pip install modal`. The sandbox tests need Linux and root.
 
 ## Licence
 

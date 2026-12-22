@@ -31,6 +31,7 @@ TEMPERATURE = 0.3
 OUTPUT_HEAD, OUTPUT_TAIL = 1500, 2500
 NOTES_SHOWN = 2000
 NOTES_EARLIER = "NOTES_FROM_EARLIER_TASKS.md"
+COMMAND_MINUTES = 10   # one RUN command is stopped after this long, so a hung command cannot take the whole task
 STUCK_SAME = 12     # this many identical replies with identical results in a row: recorded as STUCK
 
 
@@ -148,14 +149,32 @@ class TaskState:
     core_prompts_by_scripts: int = 0
 
 
+def repeated_failure(failed: list) -> str:
+    """A fact, not advice: the same last output line at the end of the last RUN commands that all failed."""
+    n = 0
+    for line in reversed(failed):
+        if line != failed[-1]:
+            break
+        n += 1
+    if n < 2:
+        return ""
+    return f"Your last {n} RUN commands all failed and all ended with this same output line: {failed[-1]!r}"
+
+
 class TaskRun:
     def __init__(self, core, jail: Jail, user: SimulatedUser, name: str, description: str, seed: str, out: Path,
-                 deadline: float, machine: str, device: str, log: Callable[[str], None] = print):
+                 deadline: float, machine: str, device: str, log: Callable[[str], None] = print,
+                 observe: Callable[[dict], None] = lambda event: None, given: tuple = (GIVEN_EXAMPLES, GIVEN_REFUSALS, GIVEN_INPUTS)):
+        """`observe` gets one dict per step, for a live display: {"kind": "thinking" | "reply" | "action_start" | "action" |
+        "output" | "script_asks" | "gate" | "outcome", ...}. It only watches; an exception it raises ends the task."""
+        self.observe = observe
+        self.given = given          # what the (simulated) user hands over before the work starts: answered examples, requests to refuse, requests without answers
         self.core, self.jail, self.user, self.seed, self.out = core, jail, user, seed, Path(out)
         self.description, self.deadline, self.machine, self.device, self.log = description, deadline, machine, device, log
         self.s = TaskState(name)
         self.counter = 0
         self.same_run = 0
+        self.failed_runs: list = []      # the last output line of each RUN that failed since the last one that worked
         self.last_train: list = []
         self.last_scores: dict = {}      # script -> what its last finished run printed about scores
         self.last_reply: tuple = ()      # (characters, seconds the core took to write it)
@@ -179,10 +198,11 @@ class TaskRun:
         self.jail.setup()
         for name, text in starter_files().items():
             self.jail.write(name, text)
-        self.first = self.user.examples(GIVEN_EXAMPLES)
-        self.refusals_given = self.user.refusals(GIVEN_REFUSALS)
+        n_examples, n_refusals, n_inputs = self.given
+        self.first = self.user.examples(n_examples)
+        self.refusals_given = self.user.refusals(n_refusals)
         self.given_examples, self.given_refusals = len(self.first), len(self.refusals_given)
-        self.inputs_given = self.user.inputs(GIVEN_INPUTS)
+        self.inputs_given = self.user.inputs(n_inputs)
         for path, rows in (("data/task_examples.jsonl", [{"input": q, "output": a} for q, a in self.first]),
                            ("data/task_refusals.jsonl", [{"input": q} for q in self.refusals_given]),
                            ("data/task_inputs.jsonl", [{"input": q} for q in self.inputs_given])):
@@ -217,6 +237,9 @@ class TaskRun:
         if self.last_reply:
             lines.append(f"Your last reply was {self.last_reply[0]} characters and took {self.last_reply[1]:.0f}s to write "
                          f"(that time comes out of this task's time).")
+        repeat = repeated_failure(self.failed_runs)
+        if repeat:
+            lines.append(repeat)
         if self.same_run >= 2:
             lines.append(f"Your last {self.same_run} replies were identical with identical results; at {STUCK_SAME} in a row the task is ended as stuck.")
         return "\n".join(lines)
@@ -267,9 +290,11 @@ class TaskRun:
                 self.s.outcome, self.s.reason = "TIME", "the task's time ended"
                 break
             t0 = time.time()
+            self.observe({"kind": "thinking", "turn": len(self.s.turns) + 1, "minutes_left": self.left_minutes()})
             reply = self.core.chat(self.messages(), REPLY_TOKENS, TEMPERATURE)
             think = time.time() - t0
             self.last_reply = (len(reply), think)
+            self.observe({"kind": "reply", "turn": len(self.s.turns) + 1, "text": reply[:6000], "seconds": think})
             # the reply goes to the live log too: what the core said survives even a killed run
             self.log("\n".join(f"[reply {self.s.name} {len(self.s.turns) + 1}] {ln}" for ln in reply[:1500].splitlines()))
             if len(reply) > 40_000:
@@ -309,6 +334,7 @@ class TaskRun:
             self.log("\n".join(f"[result {self.s.name} {len(self.s.turns)}] {ln}" for ln in clip(result, 500, 700).splitlines()))
         self.s.seconds = time.time() - self.s.started
         self.record(outcome=self.s.outcome, reason=self.s.reason)
+        self.observe({"kind": "outcome", "outcome": self.s.outcome, "reason": self.s.reason})
         return self.s
 
     # ------------------------------------------------------------ actions
@@ -349,6 +375,8 @@ class TaskRun:
             return []
 
     def act_one(self, a) -> tuple:
+        turn = len(self.s.turns) + 1
+        self.observe({"kind": "action_start", "turn": turn, "name": a.name, "arg": a.arg[:300]})
         try:
             result = self.act(a)
         except Exception as exc:  # noqa: BLE001 -- one failed action must not end the task
@@ -359,8 +387,10 @@ class TaskRun:
                     result += "\nFiles in your folder: " + ", ".join(names[:40])
                 except Exception:  # noqa: BLE001
                     pass
+            self.observe({"kind": "action", "turn": turn, "name": a.name, "arg": a.arg[:300], "ok": False, "result": clip(result, 600, 800)})
             return result, False
         ok = not result.startswith(("nothing", "not submitted")) and (a.name != "RUN" or result.startswith("exit code 0 "))
+        self.observe({"kind": "action", "turn": turn, "name": a.name, "arg": a.arg[:300], "ok": ok, "result": clip(result, 600, 800)})
         return result, ok
 
     def act(self, a: actions.Action) -> str:
@@ -424,17 +454,22 @@ class TaskRun:
                     raise TimeoutError("the task's time ended")
                 texts += self.core.generate_many(prompts[at:at + 64], temperature=temperature, max_new_tokens=max_tokens)
                 self.log(f"[progress] {self.s.name} script asks the core: {len(texts)}/{len(prompts)}")
+                self.observe({"kind": "script_asks", "done": len(texts), "total": len(prompts)})
             return texts
 
         last = [time.time()]
 
         def on_line(line: str) -> None:
+            self.observe({"kind": "output", "line": line[:400]})
             if time.time() - last[0] > 30:
                 last[0] = time.time()
                 self.log(f"[progress] {self.s.name} running ({last[0] - t0:.0f}s): {line[:160]}")
 
         t0 = time.time()
-        res = self.jail.run(["bash", "-c", a.arg], timeout_s=max(left, 5), ask_core=ask_core, on_line=on_line)
+        capped = left > COMMAND_MINUTES * 60
+        res = self.jail.run(["bash", "-c", a.arg], timeout_s=max(min(left, COMMAND_MINUTES * 60), 5), ask_core=ask_core, on_line=on_line)
+        last_line = next((ln.strip() for ln in reversed(res.output.splitlines()) if ln.strip()), "(no output)")
+        self.failed_runs = [] if res.code == 0 else self.failed_runs + [last_line[:200]]
         self.s.core_calls_by_scripts += res.core_calls
         self.s.core_prompts_by_scripts += res.core_prompts
         if "train.py" in a.arg and res.code == 0:
@@ -443,7 +478,8 @@ class TaskRun:
                 self.last_train = [(f, int(n)) for f, n in rows]
         if res.code == 0:
             self.keep_scores(a.arg, res.output, res.seconds)
-        end = "stopped: the task's time ended" if res.code is None else f"exit code {res.code}"
+        end = (f"stopped: this command's time limit ({COMMAND_MINUTES} minutes) ended" if capped else "stopped: the task's time ended") \
+            if res.code is None else f"exit code {res.code}"
         asked = f"; it asked the core {res.core_prompts} prompts" if res.core_prompts else ""
         return f"{end} (took {res.seconds:.0f}s{asked})\n{clip(res.output.strip()) or '(no output)'}"
 
@@ -559,6 +595,7 @@ class TaskRun:
         self.s.attempts.append(record)
         (kept / "gate.json").write_text(json.dumps({**record, "held_out_correct": correct, "held_out_refuse": refuse}),
                                         encoding="utf-8")
+        self.observe({"kind": "gate", **record, "line": gate.line(s)})
         del model
         if s["passed"]:
             self.s.outcome, self.s.reason = "PASSED", f"gate attempt {n}"

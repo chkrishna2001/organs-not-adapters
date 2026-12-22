@@ -356,3 +356,27 @@ def test_train_says_which_epoch_it_kept(tmp_path):
     assert "organ.pt holds epoch" in t.stdout and "exact match on training rows:" in t.stdout
     t = run("train.py", "--data", "data/a.jsonl", "--epochs", "2", "--params", "300000", "--keep", "last")
     assert "organ.pt holds epoch 2 of 2 run (--keep last)" in t.stdout, t.stdout + t.stderr[-300:]
+
+
+def test_an_action_inside_a_python_tagged_block_is_read_but_python_code_is_not():
+    """The 4-bit core of the live demo wrote `### Actions:` then a ```python block holding `RUN ...` (22 of its first 30 replies of a
+    dock_urgency build), so nothing was done and the build ended as stuck."""
+    from organism.agent import actions
+    a = actions.parse("Let's begin.\n\n### Actions:\n```python\nRUN python prep.py --out data/train.jsonl\n```\n\nThis will:\n1. prepare it.\n"
+                      "```python\nprep.py: Building training file...\nFound 300 examples\nNo duplicates found.\n```")
+    assert (a.name, a.arg) == ("RUN", "python prep.py --out data/train.jsonl")
+    assert actions.parse("```py\nASK EXAMPLES 20\n```").name == "ASK"
+    with pytest.raises(actions.Unreadable):
+        actions.parse("```python\nREAD = 1\nRUN = 2\n```")
+
+
+def test_a_replace_line_echoed_in_a_python_block_is_still_its_second_block_not_a_new_action():
+    """smoke4 turn 36 (docs/analysis/self-learning-core/smoke4): `REPLACE f` + a plain block, then the same line again in a
+    ```python block, then the new text, then a bash RUN. The echoed line fills the unfinished REPLACE, as before the python-block rule."""
+    from organism.agent import actions
+    reply = ("### Action:\nREPLACE tinylm.py\n```\nold_text = \"a\"\nnew_text = \"b\"\n```\n\nLet's proceed.\n```python\nREPLACE tinylm.py\n```\n"
+             "```python\nold_text = \"a\"\n```\n\nNow train.\n```bash\nRUN python train.py --out organ\n```")
+    plan = actions.parse_all(reply)
+    assert [(a.name, len(a.blocks)) for a in plan] == [("REPLACE", 2), ("RUN", 0)] and plan[1].arg == "python train.py --out organ"
+    # a finished WRITE does not hold the next python block back: the action inside it is read
+    assert actions.parse_all("WRITE a.py\n```python\nprint(1)\n```\n```python\nRUN python a.py\n```")[1].arg == "python a.py"

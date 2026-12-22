@@ -93,8 +93,11 @@ def answer(model: TinyLM, query: str, device: str) -> tuple:
 def served(model: TinyLM, serve: dict, query: str, device: str) -> tuple:
     """(answer or None when refused, raw answer)."""
     raw, logp = answer(model, query, device)
-    refused = raw.strip() == serve["refusal_text"].strip() or (serve["floor"] is not None and logp < serve["floor"])
-    return (None if refused else raw), raw
+    return (None if is_refused(serve, raw, logp) else raw), raw
+
+
+def is_refused(serve: dict, raw: str, logp: float) -> bool:
+    return raw.strip() == serve["refusal_text"].strip() or (serve["floor"] is not None and logp < serve["floor"])
 
 
 def score(model: TinyLM, serve: dict, first_examples: list, correct: list, refuse: list, device: str) -> dict:

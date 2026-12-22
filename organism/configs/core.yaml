@@ -43,6 +43,20 @@ known_cores:
       model-00001-of-00003.safetensors: 4e874dc3b1febb5b22fe74a8793066ae430d90cdbc51765d0a4eb44a82a1fbbd
       model-00002-of-00003.safetensors: b3b25da74cc854cdc726956f8152f1dda8519c7bb7d4724ac12c1312463e61c8
       model-00003-of-00003.safetensors: 25b97bf28033ed4560387293ce76bd3dc55a22882fea005a10c137b6478dae85
+  # The live demo on ONE T4 (15 GB; 2026-12-21): the 7B in fp16 needs about 15 GB of weights alone, so it does not fit. This is
+  # the same model, 4-bit AWQ: a DIFFERENT core from the one every episode and the evidence run used (unmeasured there).
+  # Used only by organism/demo. Hashes from the HF metadata of revision b25037543e9394b818fdfca67ab2a00ecc7dd641.
+  qwen2.5-7b-awq:
+    model_name: Qwen/Qwen2.5-7B-Instruct-AWQ
+    dtype: float16
+    device_map: auto
+    backend: vllm
+    parallel_batches: 24
+    gpu_memory_utilization: 0.60
+    max_model_len: 16384
+    safetensors_sha256:
+      model-00001-of-00002.safetensors: 4ad6e70f93823a9228931615e04b5e9293854c236fb4bd5f85e27f3b600605ad
+      model-00002-of-00002.safetensors: 920a8cc9d3c81668f18014a69bb041ab8bab22a31640a713f90f5e7580e2f126
   # Comparison only (2026-12-12): a newer 7B-class core. NOT the frozen core: default stays the 7B. Apache-2.0, not gated. Weights ship as bfloat16; a T4 runs them in float16. Image input is switched
   # off (the core interface is text only) and thinking is off (the interface reads short replies). No generation_config.json
   # in the repository, so sampled calls use vLLM's defaults (the 7B's file sets top_p 0.8, top_k 20, repetition 1.05).

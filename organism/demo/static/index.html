@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organism: the core builds its own organs</title>
+<style>
+:root{--bg:#f6f5f1;--panel:#fff;--ink:#1d1d1b;--mute:#6b6a64;--line:#e3e1d8;--accent:#2f5d50;--accent2:#e8f0ec;--warn:#9a5b00;--warnbg:#fff5e0;--bad:#a1291f;--badbg:#fdeceb;--good:#1f6b3a;--goodbg:#e6f4ea;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;display:flex;flex-direction:column}
+header{padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:17px}
+header p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.notice{background:var(--warnbg);color:var(--warn);padding:7px 18px;font-size:13px;border-bottom:1px solid #f0dfb8}
+main{flex:1;min-height:0;display:grid;grid-template-columns:300px 1fr}
+aside{border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px}
+aside h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
+aside h2:first-child{margin-top:0}
+.task{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.task b{display:block}
+.task small{color:var(--mute);display:block;margin:2px 0 8px}
+.organ{border:1px solid #bcd3c8;background:var(--accent2);border-radius:10px;padding:10px;margin-bottom:8px;font-size:13px}
+.organ b{font-size:14px}
+.organ .scores{font-family:var(--mono);font-size:12px;color:#335}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 9px;font-size:12px;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--accent)}
+button{font:inherit;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+button.ghost{background:#fff;color:var(--accent)}
+button.stop{background:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+section.chat{display:flex;flex-direction:column;min-height:0}
+#log{flex:1;overflow:auto;padding:16px 22px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:860px;border-radius:12px;padding:10px 14px;background:var(--panel);border:1px solid var(--line)}
+.msg .t{font-size:12px;color:var(--mute);margin-bottom:3px;font-weight:600}
+.msg pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-word;font:12.5px/1.45 var(--mono)}
+.system{background:transparent;border:none;color:var(--mute);font-size:13px;padding:2px 4px}
+.error{background:var(--badbg);border-color:#efb9b4;color:var(--bad)}
+.user{align-self:flex-end;background:#e9eef7;border-color:#cdd7ea}
+.user table{border-collapse:collapse;font:12.5px var(--mono);margin-top:6px;width:100%}
+.user td{border-top:1px solid #cdd7ea;padding:2px 6px;vertical-align:top}
+.core{background:#faf9f4;border-style:dashed}
+.core summary{cursor:pointer;color:var(--mute);font-size:13px}
+.action{padding:6px 12px;font-size:13px}
+.action.ask{border-color:#d4c28a;background:#fdf8e6}
+.action .head{font-family:var(--mono);font-size:12.5px;display:flex;gap:8px;align-items:baseline}
+.action.bad .head{color:var(--bad)}
+.action details summary{cursor:pointer;color:var(--mute);font-size:12px;margin-top:2px}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid #bbb;border-top-color:var(--accent);border-radius:50%;animation:s 0.8s linear infinite;flex:none;align-self:center}
+@keyframes s{to{transform:rotate(360deg)}}
+.gate{border-width:2px}
+.gate.pass{border-color:var(--good);background:var(--goodbg)}
+.gate.fail{border-color:#e0b3ae;background:var(--badbg)}
+.bar{display:grid;grid-template-columns:230px 1fr 110px;gap:8px;align-items:center;font-size:13px;margin-top:4px}
+.bar .track{height:9px;background:#0001;border-radius:5px;position:relative;overflow:hidden}
+.bar .fill{position:absolute;inset:0 auto 0 0;background:var(--accent)}
+.bar .need{position:absolute;top:0;bottom:0;width:2px;background:#000a}
+.registered{border:2px solid var(--accent);background:var(--accent2)}
+.answer{border-color:var(--accent);background:#fff}
+.answer .big{font:600 20px var(--mono);margin:2px 0 6px;word-break:break-word}
+.refusal{border-color:#d9c9a0;background:#fffaf0}
+.meta{font-size:12.5px;color:var(--mute)}
+.route{font-family:var(--mono);font-size:12px}
+.route .y{color:var(--good);font-weight:700}.route .n{color:var(--mute)}
+#now{border-top:1px solid var(--line);background:var(--panel);padding:8px 22px}
+#now .row{display:flex;gap:12px;align-items:center;font-size:13px;min-height:30px}
+#now .phase{font-weight:600;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+#detail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#tail{margin:6px 0 0;max-height:84px;overflow:auto;background:#161614;color:#d9d7cc;font:11.5px/1.4 var(--mono);padding:6px 9px;border-radius:8px;white-space:pre-wrap;display:none}
+#chart{width:300px;height:60px;display:none;flex:none}
+textarea,#own input[type=text]{width:100%;font:12.5px var(--mono);padding:6px 8px;border:1px solid #cfcdc2;border-radius:8px;margin:2px 0 8px}
+#own summary{cursor:pointer;margin-bottom:6px}
+#need{display:none;padding:12px 22px;background:#ffe9a8;border-top:3px solid #d99a00;position:sticky;bottom:0;font-size:14px}
+#need b{display:block;margin-bottom:4px}
+#needtop{display:none;position:sticky;top:0;z-index:5;background:#d99a00;color:#000;padding:8px 22px;font-weight:600;cursor:pointer}
+#need textarea{width:100%}
+form{display:flex;gap:8px;padding:10px 22px 14px;background:var(--panel);border-top:1px solid var(--line)}
+input[type=text]{flex:1;font:inherit;padding:9px 12px;border:1px solid #cfcdc2;border-radius:8px}
+@media(max-width:820px){main{grid-template-columns:1fr}aside{max-height:36vh;border-right:0;border-bottom:1px solid var(--line)}.bar{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="needtop">The core is waiting for your examples: click here to answer (it stops waiting after 4 minutes).</div>
+<header>
+  <h1>Organism: watch a frozen core build its own organs</h1>
+  <p>You give a task and some examples. The core writes its own scripts, trains a small model from scratch, and submits it to a gate. Then the organs it built answer your requests.</p>
+</header>
+<div class="notice" id="notice"></div>
+<main>
+<aside>
+  <h2>Teach the core a task</h2>
+  <div id="tasks"></div>
+  <button id="all" class="ghost" disabled>Teach all three, one after another</button>
+  <p class="meta">These tasks were picked after seeing results: nine everyday tasks were each built several times with fresh seeds by this same core and loop, and these passed the gate most often (their record is on each card). If an attempt fails the core starts again with a fresh seed, up to a time limit; every attempt is shown. The held-out and must-refuse requests the gate uses stay in the server process; the core never sees them. This gate is the demo's, not the pre-registered evidence.</p>
+  <h2>Or a task of your own</h2>
+  <details id="own"><summary><b>Your own task</b> (untested: it can work or fail)</summary>
+    <p class="meta">Nothing was screened for this: the core has never been tried on your task, and it may fail. The same gate judges it, on requests that <b>you</b> give and the core never sees. <b>More examples work better, and they should cover every kind of case</b> (short and long, different wordings, odd cases). The organ learns the task only from your examples, so you need both kinds: <b>answered</b> examples and requests it must <b>refuse</b>. Answers must match exactly. A large paste is fine (up to 500 lines a box).</p>
+    <details id="gen"><summary class="meta"><b>Don't want to type them? Ask ChatGPT or Claude to write them</b></summary>
+      <p class="meta">Describe your task below, press the button to copy a ready prompt, paste it into ChatGPT or Claude, then paste its four blocks into boxes 1 to 4. <b>Read what it gives you before you paste</b>: the organ is trained on these lines and judged against the held-out ones, so a wrong answer in them makes the organ wrong or makes the gate reject a good organ.</p>
+      <button type="button" id="o_copy" class="ghost">Copy the prompt for my task</button> <span class="meta" id="o_copied"></span>
+      <pre id="o_prompt" class="meta" style="white-space:pre-wrap;max-height:140px;overflow:auto"></pre>
+    </details>
+    <label class="meta">Short name</label><input type="text" id="o_title" maxlength="60" placeholder="e.g. Ticket priority">
+    <label class="meta">What is the task? (a sentence or two, with the exact form of the answer)</label><textarea id="o_desc" rows="3" placeholder="e.g. Support emails come in. Say the priority: high, medium or low."></textarea>
+    <label class="meta">1. Answered examples the core learns from, one per line: <code>request => exact answer</code>. <b>More is better; cover every kind of case.</b></label><textarea id="o_ex" rows="6"></textarea>
+    <label class="meta">2. Requests the organ should refuse (not your task, incomplete, unsafe), one per line. Needed: without them the organ answers everything.</label><textarea id="o_ref" rows="3"></textarea>
+    <label class="meta">3. Held out for the gate, never shown to the core: more answered examples, <code>request => exact answer</code>. Different from box 1. About 30 are used.</label><textarea id="o_hc" rows="5"></textarea>
+    <label class="meta">4. Held out for the gate: more requests that must be refused. Different from box 2. About 30 are used.</label><textarea id="o_hr" rows="5"></textarea>
+    <p class="meta" id="o_warn" style="color:#8a5a00;background:#fff8e1;border-radius:8px;padding:6px 10px;display:none"></p>
+    <button id="o_go" disabled>Teach the core this task</button>
+    <p class="meta" id="o_err" style="color:var(--bad)"></p>
+  </details>
+  <h2>Organs it has built</h2>
+  <div id="organs"><p class="meta">None yet. Nothing is stored in this demo: every organ is trained here, in this session.</p></div>
+</aside>
+<section class="chat">
+  <div id="log"></div>
+  <div id="now">
+    <div class="row"><span class="spin" id="spin"></span><span class="phase" id="phase"></span><span class="meta" id="detail"></span><span class="meta" id="elapsed"></span>
+      <canvas id="chart" width="600" height="120"></canvas><span style="flex:1"></span><button class="stop" id="stop" style="display:none">Stop</button></div>
+    <pre id="tail"></pre>
+  </div>
+  <div id="need"><b id="need_t"></b><textarea id="need_x" rows="4" placeholder="one per line"></textarea>
+    <button id="need_go">Send these</button> <button id="need_none" class="ghost">There are no more</button> <span class="meta" id="need_err" style="color:var(--bad)"></span></div>
+  <form id="form"><input type="text" id="q" maxlength="400" autocomplete="off" placeholder="Ask something once an organ exists. Try one of the organs' sample requests, or something it should refuse."><button id="send" disabled>Send</button></form>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let code=new URLSearchParams(location.hash.slice(1)).get('code')||sessionStorage.getItem('code')||'';
+if(!code){code=prompt('Access code (given with the link):')||'';}
+sessionStorage.setItem('code',code);history.replaceState(null,'',location.pathname);
+let ver=0,epoch='',busy='',ready=false,wantAll=[],organs=[],taskNames=[],need=null;
+const items=new Map();
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'x-code':code,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.statusText);return j;}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function pct(a,b){return b?Math.round(100*a/b):0}
+function render(ev){
+  let d=items.get(ev.id);const fresh=!d;if(fresh){d=el('div');items.set(ev.id,d);$('log').appendChild(d);}
+  d.className='msg '+ev.kind+(ev.kind==='ask'?' action ask':'');d.replaceChildren();
+  const t=(s)=>{const x=el('div','t',s);d.appendChild(x);return x};
+  if(ev.kind==='system'){d.textContent=ev.title+(ev.text?' — '+ev.text:'');}
+  else if(ev.kind==='error'){t(ev.title);d.appendChild(el('pre','',ev.text));if(ev.detail){const k=el('details');k.appendChild(el('summary','','details'));k.appendChild(el('pre','',ev.detail));d.appendChild(k);}}
+  else if(ev.kind==='user'){t(ev.rows?'You · task: '+ev.title:'You');d.appendChild(el('div','',ev.text));
+    if(ev.rows){const tb=el('table');ev.rows.forEach(r=>{const tr=el('tr');tr.appendChild(el('td','',r.input));tr.appendChild(el('td','','→ '+r.output));tb.appendChild(tr)});d.appendChild(tb);d.appendChild(el('div','meta',ev.attached));}}
+  else if(ev.kind==='core'){const k=el('details');k.appendChild(el('summary','','Core · step '+ev.title.replace('Step ','')+' · wrote its reply in '+ev.seconds+' s (click to read)'));k.appendChild(el('pre','',ev.text));d.appendChild(k);}
+  else if(ev.kind==='action'||ev.kind==='ask'){
+    if(ev.ok===false)d.classList.add('bad');
+    const h=el('div','head');if(ev.running)h.appendChild(el('span','spin'));
+    h.appendChild(el('span','',(ev.kind==='ask'?'Core asks the user: ':'')+ev.title.slice(0,220)));d.appendChild(h);
+    if(ev.text){const k=el('details');const first=ev.text.split('\n')[0].slice(0,140);k.appendChild(el('summary','',(ev.kind==='ask'?'':'result · ')+first));k.appendChild(el('pre','',ev.text));d.appendChild(k);}}
+  else if(ev.kind==='gate'){d.classList.add('gate',ev.passed?'pass':'fail');t('Gate · '+ev.title);const s=ev.scores;
+    const bar=(label,a,b,need)=>{const r=el('div','bar');r.appendChild(el('span','',label));const tr=el('div','track');const f=el('div','fill');f.style.width=pct(a,b)+'%';tr.appendChild(f);const n=el('div','need');n.style.left=(need*100)+'%';tr.appendChild(n);r.appendChild(tr);r.appendChild(el('span','',a+'/'+b+' ('+pct(a,b)+'%)'));d.appendChild(r);};
+    bar("the user's own examples answered exactly",s.first_right,s.first_n,.9);bar('new requests answered exactly',s.correct_right,s.correct_n,.8);bar('must-refuse requests refused',s.refused,s.refuse_n,.8);
+    d.appendChild(el('div','meta','The black mark is the pass line. The core is told these three numbers and nothing else about the held-out requests.'));}
+  else if(ev.kind==='organ'){d.classList.add('registered');t('Organ registered · '+ev.title.replace('Organ registered: ',''));d.appendChild(el('div','','Card the core wrote: '+ev.text));d.appendChild(el('div','meta',ev.params.toLocaleString()+' parameters, built from scratch in '+Math.round(ev.seconds/60*10)/10+' min. '+ev.gate));}
+  else if(ev.kind==='answer'||ev.kind==='refusal'){
+    t(ev.kind==='answer'?'Answered by the '+ev.organ_title+' organ':'Refused');
+    if(ev.kind==='answer'){d.appendChild(el('div','big',ev.title));d.appendChild(el('div','meta','organ confidence '+Math.round(ev.confidence*100)+'% (its own probability of the answer it wrote) · '+ev.params.toLocaleString()+' parameters · no 7B call to answer'));}
+    else d.appendChild(el('div','',ev.text));
+    const k=el('details');k.appendChild(el('summary','','how it was routed'));const p=el('div','route');
+    ev.routes.forEach(r=>{const l=el('div');l.appendChild(el('span',r.takes?'y':'n',r.takes?'YES ':'NO  '));l.appendChild(document.createTextNode(r.organ+'  (core said: '+r.said+')'));p.appendChild(l);});
+    ev.tried.forEach(r=>{p.appendChild(el('div','',r.organ+' organ: wrote "'+r.raw+'" at '+Math.round(r.confidence*100)+'% → '+(r.refused?'REFUSED':'answered')));});
+    k.appendChild(p);d.appendChild(k);}
+  else{d.textContent=ev.title+' '+ev.text;}
+}
+function drawChart(tr){const c=$('chart');if(!tr.points.length){c.style.display='none';return;}c.style.display='block';const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+  const pts=tr.points,n=pts[0].total,f=v=>Math.log10(Math.max(v,1e-3));
+  const all=pts.flatMap(p=>[f(p.train_loss),f(p.val_loss)]),lo=Math.min(...all),hi=Math.max(...all,lo+.1);
+  const line=(key,col)=>{g.beginPath();g.strokeStyle=col;g.lineWidth=2;pts.forEach((p,i)=>{const x=(p.epoch-1)/Math.max(n-1,1)*(c.width-8)+4,y=c.height-6-(f(p[key])-lo)/(hi-lo)*(c.height-12);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();};
+  line('train_loss','#9aa');line('val_loss','#2f5d50');g.fillStyle='#6b6a64';g.font='11px system-ui';g.fillText('loss, log scale: train (grey), validation (green)',6,11);}
+function sidebar(v){
+  const t=$('tasks');if(!t.children.length&&v.tasks){taskNames=v.tasks.map(k=>k.name);v.tasks.forEach(k=>{const d=el('div','task');d.appendChild(el('b','',k.title));d.appendChild(el('small','',k.description));if(k.screening)d.appendChild(el('small','meta','Screening record: '+k.screening));
+    const b=el('button','','Teach the core this task');b.dataset.task=k.name;b.onclick=()=>build(k.name);d.appendChild(b);t.appendChild(d);});}
+  t.querySelectorAll('button').forEach(b=>b.disabled=!!busy||!v.ready);$('o_go').disabled=!!busy||!v.ready;
+  const was=need;need=v.need;$('need').style.display=need?'block':'none';$('needtop').style.display=need?'block':'none';if(need){$('need_t').textContent=need.text+' The core learns only from what you type here; the 4 minutes it waits count against this attempt.';if(!was){$('need').scrollIntoView({block:'center'});$('need_x').focus();}}document.title=(need?'\u26a0 The core is asking you - ':'')+(document.title.replace(/^\u26a0 The core is asking you - /,''));$('all').disabled=!!busy||!v.ready;
+  const o=$('organs');if(JSON.stringify(v.organs)!==JSON.stringify(organs)){organs=v.organs;o.replaceChildren();
+    if(!organs.length)o.appendChild(el('p','meta','None yet. Nothing is stored in this demo: every organ is trained here, in this session.'));
+    organs.forEach(x=>{const d=el('div','organ');d.appendChild(el('b','',x.title+(x.own?' (your own task, untested)':'')));const cd=el('div','card',x.card);cd.style.whiteSpace='pre-line';d.appendChild(cd);
+      d.appendChild(el('div','scores','gate: '+x.gate.first_right+'/'+x.gate.first_n+' · '+x.gate.correct_right+'/'+x.gate.correct_n+' · refused '+x.gate.refused+'/'+x.gate.refuse_n));
+      d.appendChild(el('div','meta',x.params.toLocaleString()+' params · built on attempt '+x.attempt+' · answered '+x.answered+' · refused '+x.refused));
+      d.appendChild(el('div','meta','The card above is what the core wrote so that you can write your own requests. The chips are only illustrations of the kind of request; type your own.'));const c=el('div','chips');(x.samples||[]).forEach(s=>{const k=el('span','chip',s);k.title='click to ask this';k.onclick=()=>{$('q').value=s;$('q').focus();};c.appendChild(k);});d.appendChild(c);o.appendChild(d);});
+    if(organs.length){const c=el('div','chips');['What is the capital of France?','book a meeting room for tomorrow'].forEach(s=>{const k=el('span','chip',s);k.onclick=()=>{$('q').value=s;$('q').focus();};c.appendChild(k);});o.appendChild(el('p','meta','Something no organ was built for:'));o.appendChild(c);}}
+}
+async function build(name){try{await api('/api/build',{task:name});}catch(e){alert(e.message)}}
+$('o_go').onclick=async()=>{$('o_err').textContent='';try{await api('/api/own',{title:$('o_title').value,description:$('o_desc').value,examples:$('o_ex').value,refusals:$('o_ref').value,held_correct:$('o_hc').value,held_refuse:$('o_hr').value});$('own').open=false;}catch(e){$('o_err').textContent=e.message}};
+const PROMPT=(t)=>`I am teaching a small AI model a task, and I need examples of it. The task: ${t||'[describe your task here, including the exact form of the answer]'}
+
+Write the examples in exactly this format, as four separate code blocks with nothing else inside them. In blocks 1 and 3 each line is: the request, then " => ", then the exact answer I want back (the same form every time). In blocks 2 and 4 each line is only a request.
+Block 1: 40 or more answered examples. Cover every kind of case the task has, in different wordings and lengths, including awkward ones. Make the requests look like what a real person would write, not like a template.
+Block 2: 20 or more requests that must be REFUSED (no answer): things outside the task, incomplete requests, unsafe or impossible ones, and near-misses that look like the task but should not be answered.
+Block 3: 30 NEW answered examples, different from block 1, in the same format.
+Block 4: 30 NEW requests to refuse, different from block 2.
+Rules: one example per line, no line repeated anywhere, no " => " inside a request, under 300 characters a line, and every answer must be exactly right.`;
+$('o_copy').onclick=async()=>{const t=PROMPT($('o_desc').value.trim());$('o_prompt').textContent=t;try{await navigator.clipboard.writeText(t);$('o_copied').textContent='Copied. Paste it into ChatGPT or Claude.'}catch(e){$('o_copied').textContent='Select the text below and copy it.'}};
+const warn=()=>{const n=t=>t.split('\n').filter(l=>l.trim()).length,e=n($('o_ex').value),c=n($('o_hc').value),r=n($('o_hr').value),m=[];
+  if(e<30)m.push('You gave '+e+' answered examples. With fewer than about 30 the organ usually cannot learn a task, and when the answer copies names or numbers out of the request (an ID, a user, an app) it needs more still. More examples that cover every kind of case work better; the core can also ask you for more while it works.');
+  if(!$('o_ref').value.trim())m.push('Box 2 is empty: with no requests to refuse the organ learns to answer everything, and the gate will fail it.');
+  if(c<30)m.push('You gave '+c+' held-out answered and '+r+' held-out must-refuse requests; the gate is judged on only those, so a pass is weaker (the listed tasks use 30 and 30).');
+  $('o_warn').style.display=m.length?'block':'none';$('o_warn').textContent=m.join(' ');};
+['o_ex','o_hc','o_hr'].forEach(i=>$(i).addEventListener('input',warn));warn();
+const provide=async text=>{$('need_err').textContent='';try{await api('/api/provide',{kind:need.kind,text});$('need_x').value='';}catch(e){$('need_err').textContent=e.message}};
+$('needtop').onclick=()=>{$('need').scrollIntoView({block:'center'});$('need_x').focus()};
+$('need_go').onclick=()=>provide($('need_x').value);$('need_none').onclick=()=>provide('');
+$('all').onclick=async()=>{wantAll=taskNames.slice();};
+$('stop').onclick=()=>{wantAll=[];api('/api/stop',{});};
+$('form').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;try{await api('/api/query',{text:q});$('q').value='';}catch(x){alert(x.message)}};
+async function tick(){
+  try{const v=await api('/api/view?since='+ver+'&epoch='+epoch);
+    if(v.epoch!==epoch){epoch=v.epoch;ver=0;items.clear();$('log').replaceChildren();return;}
+    $('notice').textContent=v.notice;
+    const lg=$('log'),stick=lg.scrollHeight-lg.scrollTop-lg.clientHeight<80;
+    v.events.forEach(render);if(stick)lg.scrollTop=lg.scrollHeight;ver=v.ver;busy=v.busy;ready=v.ready;
+    $('phase').textContent=v.status.phase;$('detail').textContent=v.status.detail;$('elapsed').textContent=v.status.elapsed>2?Math.round(v.status.elapsed)+' s in this step':'';
+    $('spin').style.display=(busy||!v.ready)?'inline-block':'none';$('stop').style.display=busy?'inline-block':'none';$('stop').disabled=v.stopping;
+    const tail=$('tail');if(v.tail.length){tail.style.display='block';tail.textContent=v.tail.slice(-10).join('\n');tail.scrollTop=tail.scrollHeight;}else tail.style.display='none';
+    drawChart(v.train);sidebar(v);
+    $('send').disabled=!!busy||!v.ready||!organs.length;$('q').disabled=!!busy||!v.ready;
+    if(!busy&&ready&&wantAll.length){const n=wantAll.shift();build(n);}
+  }catch(e){$('phase').textContent='cannot reach the server';$('detail').textContent=e.message;}
+}
+setInterval(tick,1000);tick();
+</script>
+</body>
+</html>

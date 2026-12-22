@@ -25,8 +25,8 @@ def machine_facts(core) -> str:
     if torch.cuda.is_available():
         for i in range(torch.cuda.device_count()):
             free, total = torch.cuda.mem_get_info(i)
-            lines.append(f"GPU {i}: {torch.cuda.get_device_name(i)}, {free / 1e9:.1f} of {total / 1e9:.1f} GB free "
-                         f"(the rest holds your own weights)")
+            held = "" if getattr(core, "remote", False) else " (the rest holds your own weights)"
+            lines.append(f"GPU {i}: {torch.cuda.get_device_name(i)}, {free / 1e9:.1f} of {total / 1e9:.1f} GB free{held}")
     else:
         lines.append("no GPU: training runs on the CPU")
     lines.append(f"disk free: {shutil.disk_usage('/').free / 1e9:.0f} GB. When the task's time ends, whatever is running "

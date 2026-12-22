@@ -52,7 +52,8 @@ def split(reply: str) -> list:
     return out
 
 
-_WRAPPERS = ("", "plaintext", "text", "plain", "bash", "sh", "shell")
+_WRAPPERS = ("", "plaintext", "text", "plain", "bash", "sh", "shell", "python", "py")     # python: the 4-bit core of the live demo tags its action blocks so
+_CODE = re.compile(r"\s*[=(\[.,]")      # an action word in capitals followed by these starts Python code (`READ = 1`), not an action
 
 
 def unwrap(parts: list) -> list:
@@ -60,19 +61,32 @@ def unwrap(parts: list) -> list:
     run: a block holding only `WRITE path`, then the content in the next block). Only a plain or shell block that begins
     with an action word is opened."""
     out = []
+    need = got = 0                  # blocks the latest action still wants (WRITE 1, REPLACE 2) and the blocks it has
     for p in parts:
+        if p[0] == "text":
+            m = _match(p[1])
+            if m:
+                need, got = {"WRITE": 1, "REPLACE": 2}.get(_name(m), 0), 0
+        elif p[1] in ("python", "py") and got < need:       # a python block that an unfinished WRITE or REPLACE is waiting for
+            out.append(p)
+            got += 1
+            continue
         lines = p[2].strip("\n").split("\n") if p[0] != "text" and p[1] in _WRAPPERS else []
         while lines and not lines[0].strip():
             lines.pop(0)
-        if not lines or not _match(lines[0]) or lines[0].lstrip() != lines[0]:
+        first = _match(lines[0]) if lines else None
+        if not first or lines[0].lstrip() != lines[0] or (p[1] in ("python", "py") and _CODE.match(first.group(2))):
             out.append(p)
+            got += p[0] != "text"
             continue
         rest = lines[1:]
         while rest and not rest[0].strip():
             rest.pop(0)
         out.append(("text", lines[0]))
+        need, got = {"WRITE": 1, "REPLACE": 2}.get(_name(first), 0), 0
         if not rest:
             continue
+        got += 1
         inner = _FENCE.match(rest[0])
         if inner:                                  # a second fence opened inside: its content is the block
             rest = rest[1:]
