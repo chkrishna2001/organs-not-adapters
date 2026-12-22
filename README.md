@@ -6,7 +6,7 @@ A frozen "core" language model builds, trains, tests and manages a small separat
 
 ## Results
 
-**Zenodo record: link to be added.**
+**Zenodo record:** https://zenodo.org/records/25534967 (DOI [10.5281/zenodo.25534967](https://doi.org/10.5281/zenodo.25534967))
 
 The paper and the run records behind its numbers are in the Zenodo record, including the negative results and the limits. This repository holds code only. Read the results there, not from anything you get by running the code again: a new run is not the pre-registered run.
 
