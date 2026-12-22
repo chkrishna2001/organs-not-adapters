@@ -18,7 +18,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 ENTRY_MODULES = ("organism.demo.launch", "organism.demo.server", "organism.demo.core", "organism.demo.scripted",
-                 "organism.agent.session", "organism.agent.loop", "organism.agent.jail_launch", "organism.core.vllm_core")
+                 "organism.agent.session", "organism.agent.loop", "organism.agent.jail_launch", "organism.core.vllm_core", "organism.demo.gpu")
 DATA_FILES = ("organism/configs/core.yaml", "organism/guide/core_guide.md", "organism/demo/static/index.html")
 DATA_DIRS = ("organism/agent/starter",)
 FORBIDDEN_SUFFIXES = (".pt", ".pth", ".safetensors", ".bin", ".ckpt", ".npz", ".npy", ".pkl")

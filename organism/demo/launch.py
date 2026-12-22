@@ -19,11 +19,12 @@ import urllib.request
 from collections import deque
 from pathlib import Path
 
+from organism.demo import gpu
+
 REPO = Path(__file__).resolve().parents[2]
 CLOUDFLARED = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
 TUNNEL_URL = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
 T0 = time.time()
-MIN_GPU_GB = 14
 
 
 def say(text: str) -> None:
@@ -54,8 +55,8 @@ def run(cmd: list, what: str) -> None:
     say(f"done: {what} ({int(time.time() - started)} s)")
 
 
-def check_machine() -> str:
-    """One GPU of about 15 GB (a T4), and root (the sandbox needs it). Returns a line for the set-up note."""
+def check_machine(wanted: str) -> tuple:
+    """One GPU big enough for the wanted core, and root (the sandbox needs it). Returns (core key, set-up note line)."""
     say("checking the machine ...")
     if not hasattr(os, "geteuid") or os.geteuid() != 0:
         raise SystemExit("FAILED: the sandbox for the core's scripts needs root on Linux. Colab and Kaggle notebooks have it.")
@@ -70,9 +71,12 @@ def check_machine() -> str:
     name, mem = [x.strip() for x in got[0].split(",")]
     gb = float(mem.split()[0]) / 1024
     say(f"  GPU: {name}, {gb:.1f} GB" + (f" (and {len(got) - 1} more; only the first is used)" if len(got) > 1 else ""))
-    if gb < MIN_GPU_GB:
-        raise SystemExit(f"FAILED: the GPU has {gb:.1f} GB; the 4-bit core plus organ training needs about {MIN_GPU_GB}.")
-    return f"GPU {name} {gb:.1f} GB"
+    try:
+        choice = gpu.pick(gb, wanted)
+    except ValueError as exc:
+        raise SystemExit(f"FAILED: {exc}.")
+    say(f"  core: {choice.label}, about {choice.download_gb:g} GB to download. {choice.tested}")
+    return choice.key, f"GPU {name} {gb:.1f} GB"
 
 
 def install() -> None:
@@ -174,6 +178,7 @@ def main() -> int:
     ap.add_argument("--no-install", action="store_true")
     ap.add_argument("--no-tunnel", action="store_true")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--core", default="auto", help="auto, or a key from organism/demo/gpu.py")
     ap.add_argument("--work", default=default_work())
     ap.add_argument("--minutes", type=float, default=0, help="time the core gets for one organ (the server's default when 0)")
     ap.add_argument("--given", default="", help="examples,refusals,inputs the user hands over at the start (see the server)")
@@ -188,7 +193,8 @@ def main() -> int:
     if healthy(base):
         raise SystemExit(f"FAILED: something already answers on port {args.port}. Stop the other cell and run again.")
 
-    setup = [check_machine()] if not args.scripted else []
+    core_key, note = check_machine(args.core) if not args.scripted else (gpu.DEFAULT_KEY, "")
+    setup = [note] if note else []
     if not args.no_install:
         t = time.time()
         install()
@@ -201,6 +207,7 @@ def main() -> int:
     code = os.environ.get("ORGANISM_DEMO_CODE") or make_code()
     # one GPU, whatever the host has: the core and the organ training share it (a Kaggle T4 x2 kernel stands in for a Colab T4)
     env = {**os.environ, "ORGANISM_DEMO_CODE": code, "ORGANISM_DEMO_OUT": str(out), "PYTHONUNBUFFERED": "1",
+           "ORGANISM_DEMO_CORE": core_key,
            "CUDA_VISIBLE_DEVICES": os.environ.get("CUDA_VISIBLE_DEVICES", "0"), "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
            "PYTHONPATH": os.pathsep.join(x for x in (str(REPO), os.environ.get("PYTHONPATH", "")) if x)}
     cmd = [sys.executable, "-u", "-m", "organism.demo.server", "--port", str(args.port)]

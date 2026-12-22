@@ -22,7 +22,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from organism.demo import person, tasks
+from organism.demo import gpu, person, tasks
 from organism.demo.engine import ATTEMPT_MINUTES, MINUTES_PER_BUILD, Engine
 from organism.demo.state import DemoState
 
@@ -159,12 +159,13 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     code = os.environ.get("ORGANISM_DEMO_CODE") or make_code()
     state, box = DemoState(), []
+    core_now = gpu.BY_KEY[os.environ.get("ORGANISM_DEMO_CORE", "") or gpu.DEFAULT_KEY]
     remote_key = sys.stdin.readline().strip() if args.core_url else ""
     notice = (f"The core here is {args.core_label or args.core_model}, served by a separate server: its weights are not checked "
               "by this demo. The gate is the demo's own, not the pre-registered evidence." if args.core_url else
               "SCRIPTED CORE: no model is running; its steps follow a fixed script." if args.scripted else
-              "The core here is Qwen2.5-7B-Instruct in 4-bit (AWQ): the evidence run used the 7B in fp16, so this core is "
-              "unmeasured. The gate is the demo's own, not the pre-registered evidence.")
+              f"The core here is {core_now.label}. {core_now.tested} The gate is the demo's own, not the pre-registered "
+              "evidence.")
     serve_in_thread(build_app(state, box, code, notice, tasks.CANDIDATES if args.offer == "all" else None), args.port, args.host)
     print(f"demo server on http://127.0.0.1:{args.port}", flush=True)
     if not os.environ.get("ORGANISM_DEMO_CODE"):

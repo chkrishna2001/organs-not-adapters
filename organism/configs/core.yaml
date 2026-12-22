@@ -57,6 +57,26 @@ known_cores:
     safetensors_sha256:
       model-00001-of-00002.safetensors: 4ad6e70f93823a9228931615e04b5e9293854c236fb4bd5f85e27f3b600605ad
       model-00002-of-00002.safetensors: 920a8cc9d3c81668f18014a69bb041ab8bab22a31640a713f90f5e7580e2f126
+  # The live demo on a GPU of about 80 GB only (organism/demo/gpu.py): an ungated 4-bit copy, revision
+  # 64d255621f40b42adaf6d1f32a47e1d4534c0f14, hashes from the HF metadata. Run only on a Modal A100-80GB.
+  llama-3.3-70b-awq:
+    model_name: casperhansen/llama-3.3-70b-instruct-awq
+    dtype: float16
+    device_map: auto
+    backend: vllm
+    parallel_batches: 24
+    gpu_memory_utilization: 0.70
+    max_model_len: 16384
+    safetensors_sha256:
+      model-00001-of-00009.safetensors: a41869ade591c1ee5eb60ab4ab5b67b1a8914c0d63be3c8cd4893a6e11d6b0ea
+      model-00002-of-00009.safetensors: 372c6e5d53bd9726764eee52767b6b6e7aab86064ad68b6d0dc9159cb8d62cd8
+      model-00003-of-00009.safetensors: 031eb2b792004adf6951277961416a1c79a85eb7d00aece7b36cf7406d4e1d79
+      model-00004-of-00009.safetensors: 0373710c96a080acb09edf28f5253000d7397bc2312a3151161d34f01b47d07c
+      model-00005-of-00009.safetensors: 59e6ac9a5c957fa91d5144d3661415cba18ad0e59942de539d2e833fb817a0d3
+      model-00006-of-00009.safetensors: bbdb8bcfcd6cedb7814ecdcf934082bdb13361c2c4535aa75667526e4c90eee5
+      model-00007-of-00009.safetensors: e5c06d7d26de6ee70e34e7792511df797b0378050e29b66817f15a69f460c635
+      model-00008-of-00009.safetensors: f3278e3fcf78897099582adc05e951ff6e3a0b99895422900a1a2c5359777cfe
+      model-00009-of-00009.safetensors: 0349dd5ce2807e440204d54df109b7540c0b90fc9a450097d47ccde5de358c7a
   # Comparison only (2026-12-12): a newer 7B-class core. NOT the frozen core: default stays the 7B. Apache-2.0, not gated. Weights ship as bfloat16; a T4 runs them in float16. Image input is switched
   # off (the core interface is text only) and thinking is off (the interface reads short replies). No generation_config.json
   # in the repository, so sampled calls use vLLM's defaults (the 7B's file sets top_p 0.8, top_k 20, repetition 1.05).

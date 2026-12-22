@@ -96,7 +96,7 @@ def verified_core(key: Optional[str] = None, log: Optional[Callable[..., None]] 
     """
     from organism.core.frozen_core import FrozenCore
 
-    cfg = load_core_config(key)
+    cfg = key if isinstance(key, CoreConfig) else load_core_config(key)
     if cfg.backend in ("ollama_cloud", "openai_compat"):
         if cfg.backend == "openai_compat":
             from organism.core.openai_compat_core import OpenAICompatCore as _HostedCore

@@ -1,18 +1,22 @@
 """Loads the demo's core with the progress a person needs: download with sizes, checksums, then the GPU.
 
-The core is Qwen2.5-7B-Instruct in 4-bit AWQ, the only 7B form that fits one T4 beside organ training. Every episode and the
-evidence run used the same model in fp16, so this core is a different, unmeasured one; the chat says so.
+By default the core is Qwen2.5-7B-Instruct in 4-bit AWQ, the only 7B form that fits one T4 beside organ training. Every episode
+and the evidence run used the same model in fp16, so this core is a different, unmeasured one; the chat says so. Bigger GPUs can
+take another core (organism/demo/gpu.py); the launcher passes the choice in ORGANISM_DEMO_CORE.
 """
 from __future__ import annotations
 
+import dataclasses
+import os
 import threading
 from pathlib import Path
 
 from organism.agent.core_api import ChatCore
 from organism.core import core_config as cc
+from organism.demo import gpu
 from organism.demo.state import DemoState
 
-CORE_KEY = "qwen2.5-7b-awq"
+CORE_KEY = os.environ.get("ORGANISM_DEMO_CORE", "") or gpu.DEFAULT_KEY
 
 
 def _dir_bytes(path: Path) -> int:
@@ -53,13 +57,15 @@ def download(state: DemoState, cfg: cc.CoreConfig) -> None:
 
 def load(state: DemoState):
     """Returns (context manager, ChatCore, raw core). The caller enters the context manager's __exit__ when done."""
+    choice = gpu.BY_KEY[CORE_KEY]
     cfg = cc.load_core_config(CORE_KEY)
-    state.emit("system", "Loading the core", f"{cfg.model_name}: a 4-bit version of the 7B core, because the full 7B does not fit "
-               "one T4. It is a different model from the one the evidence run used. Weights are downloaded, their checksums "
+    if choice.share:      # beside organ training on this GPU; the weight checks below are unchanged
+        cfg = dataclasses.replace(cfg, gpu_memory_utilization=choice.share, max_model_len=16384, parallel_batches=24)
+    state.emit("system", "Loading the core", f"{choice.label}. {choice.tested} Weights are downloaded, their checksums "
                "checked, then they are loaded onto the GPU; the weights are never changed.")
     state.set_status("downloading the core's weights")
     download(state, cfg)
     state.set_status("checking checksums and loading the core onto the GPU", "a few minutes")
-    context = cc.verified_core(CORE_KEY, log=lambda event, **kw: print(f"{event}: {kw.get('model_name', '')}", flush=True))
+    context = cc.verified_core(cfg, log=lambda event, **kw: print(f"{event}: {kw.get('model_name', '')}", flush=True))
     core = context.__enter__()
     return context, ChatCore(core), core

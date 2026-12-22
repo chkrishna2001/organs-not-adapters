@@ -481,3 +481,36 @@ def test_a_remote_core_answers_chat_batches_and_token_counts_and_retries_a_busy_
             RemoteChatCore(f"http://127.0.0.1:{srv.server_port}/v1", "m", "k", retries=1, sleep=lambda s: None).chat([], 1, 0.0)
     finally:
         srv.shutdown()
+
+
+def test_the_core_follows_the_gpu_and_says_what_was_run():
+    from organism.core import core_config as cc
+    from organism.demo import gpu
+
+    assert [gpu.automatic(gb) for gb in (15.0, 22.5, 40.0, 79.2)] == [
+        "qwen2.5-7b-awq", "qwen2.5-14b-awq", "qwen2.5-14b-awq", "llama-3.3-70b-awq"]
+    with pytest.raises(ValueError):
+        gpu.pick(8.0)
+    with pytest.raises(ValueError):
+        gpu.pick(15.0, "llama-3.3-70b-awq")
+    for choice in gpu.CHOICES:      # every offered core has pinned weights
+        cfg = cc.load_core_config(choice.key)
+        assert cfg.safetensors_sha256 and cfg.backend == "vllm"
+        assert "ntested" in choice.tested
+
+
+def test_the_colab_notebook_offers_every_core_and_holds_no_token():
+    import json
+    import re
+    from pathlib import Path
+
+    from organism.demo import gpu
+
+    path = Path(__file__).resolve().parents[2] / "notebooks" / "organism_colab_gpu.ipynb"
+    cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
+    code = ["".join(c["source"]) for c in cells if c["cell_type"] == "code"]
+    for source in code:
+        compile(source, "cell", "exec")
+    offered = json.loads(re.search(r'MODEL = "auto"  #@param (\[.*\])', code[0])[1])
+    assert offered == ["auto"] + [c.key for c in gpu.CHOICES]
+    assert not re.search(r"gh[pousr]_[A-Za-z0-9]{20}|github_pat_", "".join(code))

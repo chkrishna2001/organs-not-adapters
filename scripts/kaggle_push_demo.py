@@ -59,6 +59,7 @@ def main() -> int:
     ap.add_argument("--slug", default=SLUG)
     ap.add_argument("--tasks", default="dock_urgency,parcel_band,stock_note")
     ap.add_argument("--attempt-minutes", type=float, default=0, help="time one attempt gets (the demo's default when 0)")
+    ap.add_argument("--core", default="", help="passed to the launcher (organism/demo/gpu.py); auto when empty")
     ap.add_argument("--screen", action="store_true", help="offer every learnable task and only build (no questions asked afterwards)")
     ap.add_argument("--own-file", default="", help="a task file for the own-task form (see demo-release/custom_task_*.txt), built after --tasks")
     ap.add_argument("--dry-run", action="store_true")
@@ -67,6 +68,7 @@ def main() -> int:
     unpack = "".join(nb["cells"][1]["source"]).split("\n", 1)[1]      # without the form's title line
     launch_args = ((["--minutes", str(args.minutes)] if args.minutes else []) + (["--given", args.given] if args.given else [])
                    + (["--attempt-minutes", str(args.attempt_minutes)] if args.attempt_minutes else [])
+                   + (["--core", args.core] if args.core else [])
                    + (["--offer", "all"] if args.screen else []))
     src = (ENTRY.replace("__UNPACK__", unpack).replace("__ROOT__", notebook.UNPACK_DIR)
            .replace("__DRIVER__", repr((REPO / "scripts" / "demo_drive.py").read_text(encoding="utf-8")))
