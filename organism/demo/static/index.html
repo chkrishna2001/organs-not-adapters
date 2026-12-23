@@ -97,7 +97,7 @@ input[type=text]{flex:1;font:inherit;padding:9px 12px;border:1px solid #cfcdc2;b
   <details id="own"><summary><b>Your own task</b> (untested: it can work or fail)</summary>
     <p class="meta">Nothing was screened for this: the core has never been tried on your task, and it may fail. The same gate judges it, on requests that <b>you</b> give and the core never sees. <b>More examples work better, and they should cover every kind of case</b> (short and long, different wordings, odd cases). The organ learns the task only from your examples, so you need both kinds: <b>answered</b> examples and requests it must <b>refuse</b>. Answers must match exactly. A large paste is fine (up to 500 lines a box).</p>
     <details id="gen"><summary class="meta"><b>Don't want to type them? Ask ChatGPT or Claude to write them</b></summary>
-      <p class="meta">Describe your task below, press the button to copy a ready prompt, paste it into ChatGPT or Claude, then paste its four blocks into boxes 1 to 4. <b>Read what it gives you before you paste</b>: the organ is trained on these lines and judged against the held-out ones, so a wrong answer in them makes the organ wrong or makes the gate reject a good organ.</p>
+      <p class="meta">Describe your task below, press the button to copy a ready prompt and paste it into ChatGPT or Claude. It asks you about your rules, writes and checks the examples, then gives you a name, a description and four blocks: paste the blocks into boxes 1 to 4. <b>Read what it gives you before you paste</b>: the organ is trained on these lines and judged against the held-out ones, so a wrong answer in them makes the organ wrong or makes the gate reject a good organ.</p>
       <button type="button" id="o_copy" class="ghost">Copy the prompt for my task</button> <span class="meta" id="o_copied"></span>
       <pre id="o_prompt" class="meta" style="white-space:pre-wrap;max-height:140px;overflow:auto"></pre>
     </details>
@@ -186,14 +186,7 @@ function sidebar(v){
 }
 async function build(name){try{await api('/api/build',{task:name});}catch(e){alert(e.message)}}
 $('o_go').onclick=async()=>{$('o_err').textContent='';try{await api('/api/own',{title:$('o_title').value,description:$('o_desc').value,examples:$('o_ex').value,refusals:$('o_ref').value,held_correct:$('o_hc').value,held_refuse:$('o_hr').value});$('own').open=false;}catch(e){$('o_err').textContent=e.message}};
-const PROMPT=(t)=>`I am teaching a small AI model a task, and I need examples of it. The task: ${t||'[describe your task here, including the exact form of the answer]'}
-
-Write the examples in exactly this format, as four separate code blocks with nothing else inside them. In blocks 1 and 3 each line is: the request, then " => ", then the exact answer I want back (the same form every time). In blocks 2 and 4 each line is only a request.
-Block 1: 40 or more answered examples. Cover every kind of case the task has, in different wordings and lengths, including awkward ones. Make the requests look like what a real person would write, not like a template.
-Block 2: 20 or more requests that must be REFUSED (no answer): things outside the task, incomplete requests, unsafe or impossible ones, and near-misses that look like the task but should not be answered.
-Block 3: 30 NEW answered examples, different from block 1, in the same format.
-Block 4: 30 NEW requests to refuse, different from block 2.
-Rules: one example per line, no line repeated anywhere, no " => " inside a request, under 300 characters a line, and every answer must be exactly right.`;
+const PROMPT=(t)=>__EXAMPLE_PROMPT__.replace('{TASK}',()=>t||'[Describe your task here, including the exact form of the answer.]');
 $('o_copy').onclick=async()=>{const t=PROMPT($('o_desc').value.trim());$('o_prompt').textContent=t;try{await navigator.clipboard.writeText(t);$('o_copied').textContent='Copied. Paste it into ChatGPT or Claude.'}catch(e){$('o_copied').textContent='Select the text below and copy it.'}};
 const warn=()=>{const n=t=>t.split('\n').filter(l=>l.trim()).length,e=n($('o_ex').value),c=n($('o_hc').value),r=n($('o_hr').value),m=[];
   if(e<30)m.push('You gave '+e+' answered examples. With fewer than about 30 the organ usually cannot learn a task, and when the answer copies names or numbers out of the request (an ID, a user, an app) it needs more still. More examples that cover every kind of case work better; the core can also ask you for more while it works.');

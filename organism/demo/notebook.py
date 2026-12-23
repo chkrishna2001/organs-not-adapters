@@ -19,7 +19,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 ENTRY_MODULES = ("organism.demo.launch", "organism.demo.server", "organism.demo.core", "organism.demo.scripted",
                  "organism.agent.session", "organism.agent.loop", "organism.agent.jail_launch", "organism.core.vllm_core", "organism.demo.gpu")
-DATA_FILES = ("organism/configs/core.yaml", "organism/guide/core_guide.md", "organism/demo/static/index.html")
+DATA_FILES = ("organism/configs/core.yaml", "organism/guide/core_guide.md", "organism/demo/static/index.html",
+              "organism/demo/static/example_prompt.txt")
 DATA_DIRS = ("organism/agent/starter",)
 FORBIDDEN_SUFFIXES = (".pt", ".pth", ".safetensors", ".bin", ".ckpt", ".npz", ".npy", ".pkl")
 UNPACK_DIR = "/root/organism_demo"
@@ -142,6 +143,21 @@ examples, trains a small model (an *organ*) from scratch, and submits it to a ga
 """
 
 
+PROMPT_INTRO = """## Get your examples written and checked by your own AI assistant
+
+Only needed for **a task of your own** (which is experimental and can fail). You can do this while the set-up runs. Copy all of
+the text below into ChatGPT, Claude or another assistant, and replace the line under **MY TASK** with your task. It will agree
+the rules with you, write the examples, check the labels with you and give you four blocks to paste into the page's boxes 1
+to 4. Read the lines before you paste them. This prompt has **not been tried with any assistant yet**.
+"""
+
+
+def prompt_markdown() -> str:
+    """The notebooks' copy of the page's example prompt."""
+    text = (REPO / "organism" / "demo" / "static" / "example_prompt.txt").read_text(encoding="utf-8")
+    return PROMPT_INTRO + "\n```text\n" + text.replace("{TASK}", "[Describe your task here, including the exact form of the answer.]") + "```\n"
+
+
 def build_notebook() -> dict:
     files = collect_files()
     check_bundle(files)
@@ -155,7 +171,9 @@ def build_notebook() -> dict:
             "metadata": {"accelerator": "GPU", "colab": {"gpuType": "T4", "provenance": []},
                          "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}},
             "cells": [{"cell_type": "markdown", "metadata": {}, "source": INTRO.splitlines(keepends=True)},
-                      code(UNPACK_CELL.format(blob=blob, sha=sha, root=UNPACK_DIR)), code(RUN_CELL.format(root=UNPACK_DIR))]}
+                      code(UNPACK_CELL.format(blob=blob, sha=sha, root=UNPACK_DIR)),
+                      {"cell_type": "markdown", "metadata": {}, "source": prompt_markdown().splitlines(keepends=True)},
+                      code(RUN_CELL.format(root=UNPACK_DIR))]}
 
 
 def main() -> int:

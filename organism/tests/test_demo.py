@@ -93,7 +93,7 @@ def test_an_organ_that_answers_the_refusal_text_has_refused_and_the_best_confide
 
 def test_the_package_holds_no_organ_weights_or_cards():
     root = Path(__file__).resolve().parents[1] / "demo"
-    names = {p.suffix for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+    names = {p.suffix for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.name != "example_prompt.txt"}
     assert names <= {".py", ".html"}, names
 
 
@@ -514,3 +514,27 @@ def test_the_colab_notebook_offers_every_core_and_holds_no_token():
     offered = json.loads(re.search(r'MODEL = "auto"  #@param (\[.*\])', code[0])[1])
     assert offered == ["auto"] + [c.key for c in gpu.CHOICES]
     assert not re.search(r"gh[pousr]_[A-Za-z0-9]{20}|github_pat_", "".join(code))
+
+
+def test_the_example_prompt_is_on_the_page_and_in_both_notebooks_and_its_format_parses():
+    import json
+    from pathlib import Path
+
+    from organism.demo import notebook, person, server
+
+    root = Path(__file__).resolve().parents[2]
+    prompt = (root / "organism" / "demo" / "static" / "example_prompt.txt").read_text(encoding="utf-8")
+    assert "{TASK}" in prompt and "`" * 3 not in prompt and "request => exact answer" in prompt
+    page = server.page()
+    assert "__EXAMPLE_PROMPT__" not in page and json.dumps(prompt.splitlines()[0])[1:-1] in page
+    for name in ("organism_colab_gpu.ipynb", "organism_live_demo.ipynb"):
+        cells = json.loads((root / "notebooks" / name).read_text(encoding="utf-8"))["cells"]
+        assert notebook.prompt_markdown() in ["".join(c["source"]) for c in cells if c["cell_type"] == "markdown"], name
+    # the four blocks in the shape the prompt asks for, read by the page's own parser
+    spec = person.make_spec(
+        "Sample task", "Say which of two labels a short message gets.",
+        "first sample request => label one\nsecond sample request => label two\n",
+        "a sample request to refuse\n",
+        "\n".join(f"new request {i} => label one" for i in range(3)),
+        "\n".join(f"new request to refuse {i}" for i in range(3)))
+    assert spec["examples"][0] == ("first sample request", "label one") and len(spec["held_refuse"]) == 3

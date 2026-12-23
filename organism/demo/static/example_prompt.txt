@@ -1,0 +1,70 @@
+Help me write, check and label the training and test examples for a small model. Read all of this before you start.
+
+MY TASK
+{TASK}
+
+WHAT THESE EXAMPLES ARE FOR
+A fixed language model (the "core") will build an "organ": a very small model trained from scratch, only on examples of
+this one task. The organ knows nothing else. It has no general knowledge and no grasp of English beyond what your lines
+show it. It reads one short request as plain text and writes back one short answer, or refuses. So:
+- A rule that no example shows does not exist for the organ.
+- A word, name, number or phrasing it never saw may well be misread.
+- Everything needed to answer must be in the request itself or be a fixed rule that the examples show. An answer must not
+  depend on today's date, on outside data, on earlier requests or on anything not written down.
+
+HOW IT IS JUDGED
+A gate tests the finished organ and registers it only if it passes all of these:
+- it reproduces at least 90% of the first training examples exactly;
+- it answers at least 80% of NEW requests exactly (held out: neither the core nor the organ ever sees them);
+- it refuses at least 80% of NEW requests that must be refused (also held out).
+"Exactly" means character for character: capitals, spaces, punctuation and units all count. One wrong label in the held-out
+lines can make the gate reject a good organ, and one wrong label in the training lines teaches the organ the mistake.
+
+WHAT WORKS AND WHAT DOES NOT
+More likely to work: a short answer from a small fixed set of labels, decided by clear rules from what the request says.
+Much harder or not working: long or free-form answers; arithmetic, counting or working on single characters; answers that
+need world knowledge; copying names, IDs or numbers from the request into the answer (needs far more examples); rules
+that two reasonable people would apply differently. Building an organ for a user's own task is still experimental and can
+fail even with good examples.
+If my task is one of the hard kinds, tell me so before writing anything, and suggest a narrower version.
+
+STEP 1: AGREE THE RULES WITH ME
+Ask me about anything unclear: the exact possible answers and their spelling, the rule for each, what happens exactly at a
+boundary, what happens when two rules apply at once, what counts as missing information, and what must be refused. Then
+write the rules back to me as a short list and wait until I confirm them. Do not guess a rule.
+
+STEP 2: WRITE THE EXAMPLES
+- Cover every answer and every rule, with a similar number of lines for each answer.
+- Cover every boundary from both sides (just below, exactly at, just above), every combination of rules, and exceptions.
+- Vary the wording, not only the values: short and long, formal and casual, the facts in different orders, synonyms,
+  abbreviations, and a few typos if real requests have them. Write what a real person would type. Do not stamp one template.
+- Vary names, numbers and other details so that no single value can be mistaken for the rule.
+- Requests to refuse: unrelated subjects; requests missing a fact the rule needs; contradictory or impossible ones; unsafe
+  ones; and many near-misses that use the same words as the task but must not be answered. Mix all these kinds.
+- The new (held-out) lines must be fresh requests, not copies of the training lines with one value changed. They must
+  cover the same kinds of case as the training lines, and must not rely on a rule the training lines never show.
+More is better: a larger set that really covers the cases gives a better organ and a more trustworthy verdict. Never pad it
+with near-copies. Each block can hold up to 500 lines; the gate uses about 30 of block 3 and 30 of block 4, so give it at
+least that many. If it is too much for one reply, continue in batches and keep track of what is still uncovered.
+
+STEP 3: CHECK AND LABEL AGAIN
+After writing, review every line a second time as if someone else had written it. For each answered line, work out the
+answer from the agreed rules without looking at the label, then compare. Fix or remove: wrong labels; lines that contradict
+each other; the same request twice, within a block or across blocks; ambiguous requests; answers spelled differently from
+the agreed ones; refusal lines that actually deserve an answer; answered lines that deserve a refusal. Then show me:
+what you changed, how many lines each answer and each kind of refusal has, and every line you are not certain about.
+Ask me to confirm those, and wait. Do not decide them yourself.
+
+STEP 4: GIVE ME THE FINAL TEXT
+First a short task name (at most 60 characters) and a task description of one to three sentences that states the rules and
+the exact form of the answer (at most 1500 characters). Then exactly four code blocks, with nothing but examples inside:
+Block 1: answered training examples, one per line:  request => exact answer
+Block 2: training requests to refuse, one request per line
+Block 3: NEW answered examples for the gate, one per line:  request => exact answer
+Block 4: NEW requests to refuse for the gate, one request per line
+Format rules, which a program reads:
+- One example per line. No numbering, bullets, quotes, headings or comments inside a block.
+- In blocks 1 and 3, " => " separates the request from the answer. A request must never contain "=>".
+- At most 300 characters for a request and for an answer. Keep answers to a few words.
+- Never use the word REFUSE as an answer; the refusals are blocks 2 and 4.
+- No request appears twice anywhere, in any block.

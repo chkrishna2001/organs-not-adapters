@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import hmac
+import json
 import os
 import secrets
 import sys
@@ -36,6 +37,13 @@ def make_code() -> str:
     return "-".join("".join(secrets.choice(CODE_LETTERS) for _ in range(4)) for _ in range(3))
 
 
+def page() -> str:
+    """The page, with the copy-ready example prompt (the same file the notebooks show) put into its script."""
+    html = (HERE / "static" / "index.html").read_text(encoding="utf-8")
+    prompt = (HERE / "static" / "example_prompt.txt").read_text(encoding="utf-8")
+    return html.replace("__EXAMPLE_PROMPT__", json.dumps(prompt).replace("</", "<\\/"))
+
+
 def build_app(state: DemoState, engine_box: list, code: str, notice: str, offer: tuple = None) -> FastAPI:
     """`engine_box` is empty until the core has loaded; the page shows the loading progress meanwhile."""
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -59,7 +67,7 @@ def build_app(state: DemoState, engine_box: list, code: str, notice: str, offer:
 
     @app.get("/", response_class=HTMLResponse)
     async def index():
-        return HTMLResponse((HERE / "static" / "index.html").read_text(encoding="utf-8"),
+        return HTMLResponse(page(),
                             headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
     @app.get("/api/health")
