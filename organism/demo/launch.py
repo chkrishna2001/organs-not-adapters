@@ -55,7 +55,7 @@ def run(cmd: list, what: str) -> None:
     say(f"done: {what} ({int(time.time() - started)} s)")
 
 
-def check_machine(wanted: str) -> tuple:
+def check_machine(wanted: str = "auto") -> tuple:
     """One GPU big enough for the wanted core, and root (the sandbox needs it). Returns (core key, set-up note line)."""
     say("checking the machine ...")
     if not hasattr(os, "geteuid") or os.geteuid() != 0:
