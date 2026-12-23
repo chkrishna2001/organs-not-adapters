@@ -8,6 +8,7 @@ sandbox. The gate here is the demo's, not the pre-registered evidence.
 from __future__ import annotations
 
 import json
+import math
 import random
 import re
 import threading
@@ -23,10 +24,10 @@ from organism.demo import organs, person, tasks
 from organism.demo.state import DemoState, Stopped
 
 EPOCH_LINE = re.compile(r"^epoch (\d+)/(\d+) train_loss ([\d.]+) val_loss ([\d.]+) best ([\d.]+)")
-MINUTES_PER_BUILD = 60.0       # the most the core gets for one organ, over all its attempts
-ATTEMPT_MINUTES = 30.0         # one attempt; a failed one is followed by another with a fresh seed while time is left
+MINUTES_PER_BUILD = 0.0        # a limit on one organ over all its attempts; 0: none, the person presses Stop
+ATTEMPT_MINUTES = 0.0          # a limit on one attempt; 0: none. A failed attempt is followed by another with a fresh seed
 WORKED_EXAMPLES = 8            # request/answer pairs in an organ's card and in the routing question
-MIN_ATTEMPT_MINUTES = 4.0      # no new attempt starts with less than this left
+MIN_ATTEMPT_MINUTES = 4.0      # under a total limit, no new attempt starts with less than this left
 
 
 class Engine:
@@ -41,6 +42,7 @@ class Engine:
         self.samples: dict = {}        # organ name -> sample requests the chat offers as clickable examples
         self.own: dict = {}            # name -> what a person typed for a task of their own (title, description, examples, ...)
         self._provided: list = []      # what the person typed when the core asked them for more
+        self._jail = None              # the running attempt's sandbox, so Stop can end its command at once
 
     # ------------------------------------------------------------ before the first job
     def prepare(self) -> bool:
@@ -89,8 +91,15 @@ class Engine:
 
     def stop(self) -> None:
         with self.state.lock:
-            if self.state.busy:
-                self.state.stop_requested = True
+            if not self.state.busy:
+                return
+            self.state.stop_requested = True
+            jail = self._jail
+        if jail is not None:       # a silent command would otherwise run on until its own limit
+            try:
+                jail.kill_all()
+            except Exception:  # noqa: BLE001 -- the stop request still ends the job at the next step
+                traceback.print_exc()
 
     def _spawn(self, what: str, job) -> bool:
         if not self.state.begin(what):
@@ -105,6 +114,7 @@ class Engine:
                 self.state.emit("error", "Something failed", repr(exc), detail=traceback.format_exc()[-3000:])
                 traceback.print_exc()
             finally:
+                self._jail = None
                 self.state.end()
                 self.state.set_status("ready")
 
@@ -113,20 +123,22 @@ class Engine:
 
     # ------------------------------------------------------------ building an organ
     def _build(self, name: str) -> None:
-        """Attempts, each with a fresh seed (fresh examples, held-out and refusal draws), until one passes the gate, the
-        user stops it, or the time for this organ is used up. Every attempt is shown and counted."""
+        """Attempts, each with a fresh seed (fresh examples, held-out and refusal draws), until one passes the gate or the
+        user stops it (or a time limit, if one was set, is used up). Every attempt is shown and counted."""
         st = self.state
         title = self.title(name)
-        end, n, record = time.time() + self.minutes * 60, 0, []
+        end, n, record = time.time() + (self.minutes or math.inf) * 60, 0, []
         while True:
             left = (end - time.time()) / 60
             if n and left < MIN_ATTEMPT_MINUTES:
                 break
             n += 1
-            minutes = min(self.attempt_minutes, left)
+            minutes = min(self.attempt_minutes or math.inf, left)
             st.emit("system", f"Attempt {n} of the {title} organ",
-                    f"A fresh seed: new examples and new held-out requests. {minutes:.0f} minutes for this attempt, "
-                    f"{left:.0f} minutes left in total.", attempt=n)
+                    "A fresh seed: new examples and new held-out requests. "
+                    + (f"{minutes:.0f} minutes for this attempt" if math.isfinite(minutes) else "No time limit: it goes on until "
+                       "it passes the gate or the core gives up, and you can press Stop at any time")
+                    + (f", {left:.0f} minutes left in total." if math.isfinite(left) else "."), attempt=n)
             passed, summary = self._attempt(name, minutes, n)
             record.append(summary)
             if passed:
@@ -146,7 +158,7 @@ class Engine:
         description = own["description"] if own else tasks.description(name)
         seed = f"demo-{uuid.uuid4().hex[:8]}"
         user = person.PersonUser(own, self._ask_person) if own else SimulatedUser(tasks.task(name), seed)
-        jail = jail_mod.Jail(self.jail_root)
+        jail = self._jail = jail_mod.Jail(self.jail_root)
         run = TaskRun(self.core, jail, user, name, description, seed, self.out / "runs",
                       time.time() + minutes * 60, session.machine_facts(self.core), self.device,
                       log=lambda line: print(line, flush=True), observe=self._observe, given=self.given)
@@ -226,7 +238,7 @@ class Engine:
         st, kind = self.state, e["kind"]
         st.check_stop()
         if kind == "thinking":
-            st.set_status(f"the core is writing step {e['turn']}", f"{e['minutes_left']:.0f} min left for this task")
+            st.set_status(f"the core is writing step {e['turn']}", f"{e['minutes_left']:.0f} min left for this task" if math.isfinite(e["minutes_left"]) else "no time limit")
         elif kind == "reply":
             st.emit("core", f"Step {e['turn']}", e["text"], seconds=round(e["seconds"], 1))
         elif kind == "action_start":

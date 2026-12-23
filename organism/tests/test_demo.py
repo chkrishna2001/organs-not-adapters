@@ -538,3 +538,52 @@ def test_the_example_prompt_is_on_the_page_and_in_both_notebooks_and_its_format_
         "\n".join(f"new request {i} => label one" for i in range(3)),
         "\n".join(f"new request to refuse {i}" for i in range(3)))
     assert spec["examples"][0] == ("first sample request", "label one") and len(spec["held_refuse"]) == 3
+
+
+def test_by_default_a_build_has_no_time_limit_and_goes_on_until_it_passes(tmp_path, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr("organism.demo.engine.time.time", lambda: clock[0])
+    engine = _watching_engine(tmp_path)
+    assert engine.minutes == 0 and engine.attempt_minutes == 0
+    calls = []
+
+    def attempt(name, minutes, n):
+        calls.append(minutes)
+        clock[0] += 10 * 3600
+        return n == 4, {"outcome": "PASSED" if n == 4 else "STUCK", "reason": "r", "gate_attempts": 0}
+
+    engine._attempt = attempt
+    engine._build("dock_urgency")
+    assert calls == [float("inf")] * 4
+    texts = [e["text"] for e in engine.state.events if e["title"].startswith("Attempt 1 of")]
+    assert "No time limit" in texts[0] and "inf" not in texts[0]
+    engine._observe({"kind": "thinking", "turn": 3, "minutes_left": float("inf")})
+    assert engine.state.status["detail"] == "no time limit"
+
+
+def test_stop_ends_the_running_sandbox_command_and_the_page_gets_the_job_time(tmp_path):
+    engine = _watching_engine(tmp_path)
+    killed = []
+
+    class FakeJail:
+        def kill_all(self):
+            killed.append(True)
+
+    engine._jail = FakeJail()
+    engine.stop()                                  # idle: nothing is killed
+    assert not killed and engine.state.view(0, "")["job_seconds"] == 0
+    assert engine.state.begin("building")
+    engine.state.began -= 100
+    assert engine.state.view(0, "")["job_seconds"] >= 100
+    engine.stop()
+    assert killed == [True] and engine.state.stop_requested
+
+
+def test_the_loop_never_tells_the_core_an_infinite_number_of_minutes():
+    from organism.agent.loop import TaskRun
+
+    run = TaskRun.__new__(TaskRun)
+    run.deadline = float("inf")
+    assert run.left_text(" min left", "no time limit") == "no time limit"
+    run.deadline = time.time() + 600
+    assert run.left_text(" min left", "no time limit").endswith(" min left")

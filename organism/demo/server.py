@@ -151,11 +151,11 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=int(os.environ.get("ORGANISM_DEMO_PORT", "8000")))
     ap.add_argument("--out", default=os.environ.get("ORGANISM_DEMO_OUT", "runs/demo"))
     ap.add_argument("--jail", default="/srv/orgjail")
-    ap.add_argument("--minutes", type=float, default=MINUTES_PER_BUILD, help="time the core gets for one organ")
+    ap.add_argument("--minutes", type=float, default=MINUTES_PER_BUILD, help="a time limit on one organ, over all its attempts (0: none)")
     ap.add_argument("--given", default="", help="what the user hands over at the start: examples,refusals,inputs (default: the "
                     "evidence run's 300,100,500; the core can ask for more)")
     ap.add_argument("--attempt-minutes", type=float, default=ATTEMPT_MINUTES,
-                    help="time one attempt gets; after a failed attempt the core starts again with a fresh seed until --minutes ends")
+                    help="a time limit on one attempt (0: none); after a failed attempt the core starts again with a fresh seed")
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 where a platform's proxy must reach it (the page needs the access code)")
     ap.add_argument("--core-url", default="", help="use a core served by an OpenAI-compatible server (e.g. a 70B on a bigger GPU) "
                     "instead of loading one here; the key is read from the first line of stdin")

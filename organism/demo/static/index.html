@@ -84,7 +84,7 @@ input[type=text]{flex:1;font:inherit;padding:9px 12px;border:1px solid #cfcdc2;b
 <div id="needtop">The core is waiting for your examples: click here to answer (it stops waiting after 4 minutes).</div>
 <header>
   <h1>Organism: watch a frozen core build its own organs</h1>
-  <p>You give a task and some examples. The core writes its own scripts, trains a small model from scratch, and submits it to a gate. Then the organs it built answer your requests.</p>
+  <p>You give a task and some examples. The core writes its own scripts, trains a small model from scratch, and submits it to a gate. Then the organs it built answer your requests. A build has no time limit: press <b>Stop</b> to end it.</p>
 </header>
 <div class="notice" id="notice"></div>
 <main>
@@ -128,6 +128,7 @@ input[type=text]{flex:1;font:inherit;padding:9px 12px;border:1px solid #cfcdc2;b
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const span=s=>{s=Math.round(s);return s<60?s+' s':Math.floor(s/60)+' min '+s%60+' s'};
 let code=new URLSearchParams(location.hash.slice(1)).get('code')||sessionStorage.getItem('code')||'';
 if(!code){code=prompt('Access code (given with the link):')||'';}
 sessionStorage.setItem('code',code);history.replaceState(null,'',location.pathname);
@@ -175,7 +176,7 @@ function sidebar(v){
   const t=$('tasks');if(!t.children.length&&v.tasks){taskNames=v.tasks.map(k=>k.name);v.tasks.forEach(k=>{const d=el('div','task');d.appendChild(el('b','',k.title));d.appendChild(el('small','',k.description));if(k.screening)d.appendChild(el('small','meta','Screening record: '+k.screening));
     const b=el('button','','Teach the core this task');b.dataset.task=k.name;b.onclick=()=>build(k.name);d.appendChild(b);t.appendChild(d);});}
   t.querySelectorAll('button').forEach(b=>b.disabled=!!busy||!v.ready);$('o_go').disabled=!!busy||!v.ready;
-  const was=need;need=v.need;$('need').style.display=need?'block':'none';$('needtop').style.display=need?'block':'none';if(need){$('need_t').textContent=need.text+' The core learns only from what you type here; the 4 minutes it waits count against this attempt.';if(!was){$('need').scrollIntoView({block:'center'});$('need_x').focus();}}document.title=(need?'\u26a0 The core is asking you - ':'')+(document.title.replace(/^\u26a0 The core is asking you - /,''));$('all').disabled=!!busy||!v.ready;
+  const was=need;need=v.need;$('need').style.display=need?'block':'none';$('needtop').style.display=need?'block':'none';if(need){$('need_t').textContent=need.text+' The core learns only from what you type here.';if(!was){$('need').scrollIntoView({block:'center'});$('need_x').focus();}}document.title=(need?'\u26a0 The core is asking you - ':'')+(document.title.replace(/^\u26a0 The core is asking you - /,''));$('all').disabled=!!busy||!v.ready;
   const o=$('organs');if(JSON.stringify(v.organs)!==JSON.stringify(organs)){organs=v.organs;o.replaceChildren();
     if(!organs.length)o.appendChild(el('p','meta','None yet. Nothing is stored in this demo: every organ is trained here, in this session.'));
     organs.forEach(x=>{const d=el('div','organ');d.appendChild(el('b','',x.title+(x.own?' (your own task, untested)':'')));const cd=el('div','card',x.card);cd.style.whiteSpace='pre-line';d.appendChild(cd);
@@ -206,7 +207,7 @@ async function tick(){
     $('notice').textContent=v.notice;
     const lg=$('log'),stick=lg.scrollHeight-lg.scrollTop-lg.clientHeight<80;
     v.events.forEach(render);if(stick)lg.scrollTop=lg.scrollHeight;ver=v.ver;busy=v.busy;ready=v.ready;
-    $('phase').textContent=v.status.phase;$('detail').textContent=v.status.detail;$('elapsed').textContent=v.status.elapsed>2?Math.round(v.status.elapsed)+' s in this step':'';
+    $('phase').textContent=v.status.phase;$('detail').textContent=v.status.detail;$('elapsed').textContent=(busy?span(v.job_seconds)+' on this job · ':'')+(v.status.elapsed>2?span(v.status.elapsed)+' in this step':'');
     $('spin').style.display=(busy||!v.ready)?'inline-block':'none';$('stop').style.display=busy?'inline-block':'none';$('stop').disabled=v.stopping;
     const tail=$('tail');if(v.tail.length){tail.style.display='block';tail.textContent=v.tail.slice(-10).join('\n');tail.scrollTop=tail.scrollHeight;}else tail.style.display='none';
     drawChart(v.train);sidebar(v);

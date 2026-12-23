@@ -29,6 +29,7 @@ class DemoState:
         self.train: list[dict] = []
         self.train_run = 0
         self.busy = ""                       # what the worker is doing, "" when idle
+        self.began = 0.0                     # when that job started
         self.stop_requested = False
         self.organs: list[dict] = []         # what the side panel lists
         self.need: dict = None               # what the core is asking the person for right now (a task of their own), or None
@@ -91,6 +92,7 @@ class DemoState:
             if self.busy:
                 return False
             self.busy, self.stop_requested = what, False
+            self.began = time.time()
             return True
 
     def end(self) -> None:
@@ -104,6 +106,6 @@ class DemoState:
             if epoch != self.epoch:
                 since = 0
             return {"epoch": self.epoch, "ver": self.ver, "events": [e for e in self.events if e["ver"] > since],
-                    "status": {**self.status, "elapsed": time.time() - self.status["since"]}, "busy": self.busy,
+                    "status": {**self.status, "elapsed": time.time() - self.status["since"]}, "busy": self.busy, "job_seconds": time.time() - self.began if self.busy else 0,
                     "tail": list(self.tail), "organs": self.organs, "stopping": self.stop_requested, "need": self.need,
                     "train": {"run": self.train_run, "points": self.train}}

@@ -193,6 +193,10 @@ class TaskRun:
         return max(0.0, (self.deadline - time.time()) / 60)
 
     # ------------------------------------------------------------ setting up
+    def left_text(self, after: str, unlimited: str) -> str:
+        left = self.left_minutes()
+        return unlimited if left == float("inf") else f"{left:.0f}{after}"
+
     def prepare(self, earlier_notes: str = "") -> None:
         self.s.started = time.time()
         self.jail.setup()
@@ -256,7 +260,7 @@ class TaskRun:
         if len(notes) > NOTES_SHOWN:
             notes = notes[:NOTES_SHOWN] + "\n[NOTES.md is longer; only this much is shown]"
         return (MENU + self.facts() + f"\n[turn {len(self.s.turns) + 1}; {(time.time() - self.s.started) / 60:.0f} minutes used, "
-                f"{self.left_minutes():.0f} left for this task; gate attempts so far: {len(self.s.attempts)}]\n"
+                f"{self.left_text(' left for this task', 'no time limit for this task')}; gate attempts so far: {len(self.s.attempts)}]\n"
                 f"Files:\n{files}\nNOTES.md:\n{notes or '(empty)'}")
 
     def messages(self) -> list:
@@ -330,7 +334,7 @@ class TaskRun:
                         arg=act.arg if act else None, reply=reply, result=result)
             first_line = result.strip().splitlines()[0] if result.strip() else ""
             self.log(f"[progress] {self.s.name} turn {len(self.s.turns)} {act.name if act else 'UNREADABLE'} "
-                     f"{(act.arg if act else '')[:60]!r} -> {first_line[:100]} | {self.left_minutes():.0f} min left")
+                     f"{(act.arg if act else '')[:60]!r} -> {first_line[:100]} | {self.left_text(' min left', 'no time limit')}")
             self.log("\n".join(f"[result {self.s.name} {len(self.s.turns)}] {ln}" for ln in clip(result, 500, 700).splitlines()))
         self.s.seconds = time.time() - self.s.started
         self.record(outcome=self.s.outcome, reason=self.s.reason)

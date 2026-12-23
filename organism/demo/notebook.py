@@ -111,12 +111,12 @@ print("files that hold trained weights:", weights or "none: every organ in this 
 RUN_CELL = '''#@title 2. Start the demo (set-up takes about 10 minutes; keep this cell running) {{display-mode: "form"}}
 # It installs uv and vLLM, downloads the 4-bit core (about 5.5 GB), loads it, attacks the sandbox, and opens a Cloudflare tunnel.
 # Below, it prints an address and an access code. Open the address in a browser tab.
-MINUTES_PER_ORGAN = 60  #@param {{type:"number"}}
+# A build has no time limit: press Stop on the page to end it. Colab's own session limits still apply.
 import os, subprocess, sys
 os.chdir("{root}")
 env = {{**os.environ, "PYTHONPATH": "{root}", "PYTHONUNBUFFERED": "1"}}
 # the launcher's lines are copied into this cell's output here: a child process's own output does not show in Colab
-proc = subprocess.Popen([sys.executable, "-u", "-m", "organism.demo.launch", "--minutes", str(MINUTES_PER_ORGAN)], env=env,
+proc = subprocess.Popen([sys.executable, "-u", "-m", "organism.demo.launch"], env=env,
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", bufsize=1)
 try:
     for line in proc.stdout:
@@ -129,6 +129,7 @@ INTRO = """# Organism: watch a frozen core build its own organs
 
 You teach a task in a chat. A frozen 7B language model (the *core*) writes its own scripts in a sandbox, asks you for more
 examples, trains a small model (an *organ*) from scratch, and submits it to a gate. Then you ask the organs it built for answers.
+A build has **no time limit**: it goes on, with a fresh attempt after a failed one, until it passes or you press **Stop**.
 
 **What to expect, honestly**
 

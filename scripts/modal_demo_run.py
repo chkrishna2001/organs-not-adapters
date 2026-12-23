@@ -107,7 +107,7 @@ def demo() -> None:
     key, code = os.environ.pop(KEY_NAME), os.environ.pop(ACCESS_NAME)
     url = serve.get_web_url()
     env = {**os.environ, "PYTHONPATH": "/app", "PYTHONUNBUFFERED": "1", "ORGANISM_DEMO_CODE": code}
-    proc = subprocess.Popen([sys.executable, "-u", "-m", "organism.demo.server", "--out", "/root/organism_out", "--minutes", "60",
+    proc = subprocess.Popen([sys.executable, "-u", "-m", "organism.demo.server", "--out", "/root/organism_out",
                              "--core-url", url + "/v1", "--core-model", MODEL["served"], "--core-label", MODEL["label"],
                              "--port", "8000", "--host", "0.0.0.0"], cwd="/app", env=env, stdin=subprocess.PIPE, text=True)
     proc.stdin.write(key + "\n")
