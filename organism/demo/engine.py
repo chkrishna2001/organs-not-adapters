@@ -1,4 +1,9 @@
-"""The chat's worker: one job at a time (build an organ, or answer a request), every step reported to `DemoState`.
+"""The chat's worker: one job at a time (look at a task, build an organ, or answer a request), every step reported to
+`DemoState`.
+
+A task the user gives goes through `organism.agent.intake` first: does the core do it itself, does a registered organ do
+it, and if neither, what does the core propose to build. Nothing is built before the user says yes to that plan. The time
+in it is the core's estimate: a build has no time limit, and the person can press Stop.
 
 Building an organ is the evidence run's own loop (`organism.agent.loop.TaskRun`), unchanged: the core writes and runs its
 scripts in the sandbox, asks the user for more, trains, submits to the gate. This module only watches it, shows it, and
@@ -17,24 +22,23 @@ import traceback
 import uuid
 from pathlib import Path
 
-from organism.agent import gate, jail as jail_mod, session
+from organism.agent import gate, intake, jail as jail_mod, session
 from organism.agent.loop import GIVEN_EXAMPLES, GIVEN_INPUTS, GIVEN_REFUSALS, TaskRun
 from organism.agent.user import SimulatedUser
 from organism.demo import organs, person, tasks
 from organism.demo.state import DemoState, Stopped
 
 EPOCH_LINE = re.compile(r"^epoch (\d+)/(\d+) train_loss ([\d.]+) val_loss ([\d.]+) best ([\d.]+)")
-MINUTES_PER_BUILD = 0.0        # a limit on one organ over all its attempts; 0: none, the person presses Stop
-ATTEMPT_MINUTES = 0.0          # a limit on one attempt; 0: none. A failed attempt is followed by another with a fresh seed
 WORKED_EXAMPLES = 8            # request/answer pairs in an organ's card and in the routing question
-MIN_ATTEMPT_MINUTES = 4.0      # under a total limit, no new attempt starts with less than this left
 
 
 class Engine:
-    def __init__(self, state: DemoState, core, out: Path, jail_root: Path, device: str, minutes: float = MINUTES_PER_BUILD,
-                 attempt_minutes: float = ATTEMPT_MINUTES, lock=(), secret_files=(), secret_strings=(), check_core=lambda: None, given: tuple = None):
+    def __init__(self, state: DemoState, core, out: Path, jail_root: Path, device: str, lock=(), secret_files=(),
+                 secret_strings=(), check_core=lambda: None, given: tuple = None):
         self.state, self.core, self.out, self.jail_root, self.device = state, core, Path(out), Path(jail_root), device
-        self.minutes, self.attempt_minutes = minutes, attempt_minutes
+        self.direct: dict = {}         # tasks the core said it does itself: name -> {description, examples, ...}
+        self.pending: dict = None      # the proposed build waiting for the user's yes or no
+        self._waited = 0.0             # seconds spent waiting for the person: not counted in the time a build took
         self.given = given or (GIVEN_EXAMPLES, GIVEN_REFUSALS, GIVEN_INPUTS)    # the volumes the evidence run measured
         self.lock, self.secret_files, self.secret_strings, self.check_core = lock, secret_files, secret_strings, check_core
         self.store = organs.OrganStore(device)
@@ -65,14 +69,33 @@ class Engine:
 
     # ------------------------------------------------------------ jobs
     def build(self, name: str) -> bool:
+        """The user gives a listed task. Nothing is built yet: the core looks at it and, at most, proposes a build."""
         tasks.task(name)
-        return self._spawn(f"building the {name} organ", lambda: self._build(name))
+        return self._spawn(f"looking at the {name} task", lambda: self._consider(name))
 
     def build_own(self, spec: dict) -> bool:
-        """A task the person typed (`person.make_spec`): untested, may fail. The same loop and gate as the listed tasks."""
+        """A task the person typed (`person.make_spec`): untested, may fail. The same steps as the listed tasks."""
         name = f"own_{len(self.own) + 1}"
         self.own[name] = spec
-        return self._spawn(f"building your own task: {spec['title']}", lambda: self._build(name))
+        return self._spawn(f"looking at your own task: {spec['title']}", lambda: self._consider(name))
+
+    def decide(self, plan_id: str, yes: bool) -> bool:
+        """The user's answer to the proposed build. False when the engine is busy with something else."""
+        pending = self.pending
+        if not pending or pending["id"] != plan_id:
+            raise ValueError("That proposal is no longer open.")
+        if yes:
+            name = pending["name"]
+            if not self._spawn(f"building the {self.title(name)} organ", lambda: self._build(pending)):
+                return False
+        self._close_plan("You said yes." if yes else "You said no. Nothing is built.")
+        return True
+
+    def _close_plan(self, answer: str) -> None:
+        with self.state.lock:
+            pending, self.pending, self.state.plan = self.pending, None, None
+        if pending:
+            self.state.update(pending["event"], open=False, answer=answer)
 
     def provide(self, kind: str, text: str) -> None:
         """What the person typed when the core asked for more: answered examples or requests to refuse. Empty means no more."""
@@ -121,73 +144,150 @@ class Engine:
         threading.Thread(target=work, daemon=True).start()
         return True
 
-    # ------------------------------------------------------------ building an organ
-    def _build(self, name: str) -> None:
-        """Attempts, each with a fresh seed (fresh examples, held-out and refusal draws), until one passes the gate or the
-        user stops it (or a time limit, if one was set, is used up). Every attempt is shown and counted."""
+    # ------------------------------------------------------------ before anything is built
+    def _task(self, name: str, seed: str) -> tuple:
+        """(description, the task's user, what that user hands over at the start)."""
+        own = self.own.get(name)
+        description = own["description"] if own else tasks.description(name)
+        user = person.PersonUser(own, self._ask_person) if own else SimulatedUser(tasks.task(name), seed)
+        n_examples, n_refusals, n_inputs = self.given
+        return description, user, (user.examples(n_examples), user.refusals(n_refusals), user.inputs(n_inputs))
+
+    def _consider(self, name: str) -> None:
+        """The user's flow: the core itself, then the registered organs, then a plan for the user to accept or refuse."""
         st = self.state
+        self._close_plan("Dropped: you gave another task.")
+        title, seed = self.title(name), f"demo-{uuid.uuid4().hex[:8]}"
+        description, user, handed = self._task(name, seed)
+        first, refusals, inputs = handed
+        own = self.own.get(name)
+        if own:
+            attached = (f"{len(first)} answered examples and {len(refusals)} requests to refuse, typed by you, are attached. The "
+                        f"core may ask you for more while it builds. {len(own['held_correct'])} answered and "
+                        f"{len(own['held_refuse'])} must-refuse requests you typed are held back for the gate; the core never sees them.")
+        else:
+            attached = (f"{len(first)} answered examples, {len(refusals)} requests to refuse and {len(inputs)} requests without "
+                        "answers are attached (a stand-in user that draws from the task's generator); the core may ask for more.")
+        st.emit("user", title, description, rows=[{"input": q, "output": a} for q, a in first[:tasks.SHOWN_ROWS]], attached=attached)
+
+        st.set_status("the core checks whether it can do this itself")
+        me = intake.self_check(self.core, description, first, refusals)
+        st.check_stop()
+        st.emit("check", "The core does this task itself: nothing is built" if me["can"] else "The core does not take this task on itself",
+                f"Answering directly, it gave your exact answer to {me['right']} of {me['n']} requests held back from its examples "
+                f"and refused {me['refused']} of {me['n_refuse']} requests to refuse.", reply=me["reply"])
+        if me["can"]:
+            self.direct[name] = {"title": title, "description": description, "examples": me["shown"], "right": me["right"],
+                                 "n": me["n"], "refused": me["refused"], "n_refuse": me["n_refuse"]}
+            self.samples[name] = [q for q, _a in first[:3]]
+            self._publish_organs()
+            st.emit("system", "Ask it below", "The core answers these requests itself. No organ was trained and no gate tested this.")
+            return
+
+        if self.store.organs:
+            st.set_status("the core checks the registered organs")
+            found = intake.organ_check(self.core, description, first, self.store.organs,
+                                       lambda core, q: self.store.route(core, q), self.device)
+            st.check_stop()
+            lines = "; ".join(f"{self.title(n)}: YES to {f['takes']}/{f['asked']} requests, exact answer on {f['right']}/{f['n']}"
+                              for n, f in found["facts"].items())
+            winner = found["organ"]
+            st.emit("check", f"A registered organ does this: {self.title(winner)}. Nothing is built" if winner
+                    else "No registered organ does this", f"{lines}.", reply=found["reply"])
+            if winner:
+                st.emit("system", "Ask it below", f"The {self.title(winner)} organ passed the gate on its own task; it was not "
+                        "tested by the gate again for this one.")
+                return
+        else:
+            st.emit("check", "No organ is registered yet", "There is none to check.")
+
+        st.set_status("the core is working out what a build would take")
+        session_text, minutes_left = intake.session_facts()
+        facts = f"{session.machine_facts(self.core)}\n{session_text}"
+        plan = intake.propose_plan(self.core, description, first, len(refusals), len(inputs), facts)
+        st.check_stop()
+        warning = ""
+        if minutes_left is not None and plan["minutes"] > minutes_left:
+            warning = (f"It asks for {plan['minutes']:.0f} minutes and this session has about {minutes_left:.0f} left: the session "
+                       "would end first.")
+        plan_id = uuid.uuid4().hex[:8]
+        shown = {k: plan[k] for k in ("size", "rows", "source", "minutes", "needs")}
+        event = st.emit("plan", f"The core proposes an organ for {title}. Build it?", "", plan_id=plan_id, plan=shown,
+                        facts=facts, warning=warning, reply=plan["reply"], open=True, answer="")
+        with st.lock:
+            self.pending = {"id": plan_id, "name": name, "seed": seed, "user": user, "handed": handed, "plan": plan, "event": event}
+            st.plan = {"id": plan_id, "task": name, **shown}
+
+    # ------------------------------------------------------------ building an organ
+    def _build(self, pending: dict) -> None:
+        """Builds what the user said yes to. There is no time limit: the time in the plan is the core's estimate, and the core
+        may submit to the gate as often as it likes. Only a run that stopped as stuck (the same reply over and over, not a
+        decision of the core's) is started again with a fresh seed; a GIVEUP is the core's answer and ends the build."""
+        st = self.state
+        name, plan = pending["name"], pending["plan"]
         title = self.title(name)
-        end, n, record = time.time() + (self.minutes or math.inf) * 60, 0, []
+        n, record = 0, []
+        first = (pending["seed"], pending["user"], pending["handed"])
         while True:
-            left = (end - time.time()) / 60
-            if n and left < MIN_ATTEMPT_MINUTES:
-                break
             n += 1
-            minutes = min(self.attempt_minutes or math.inf, left)
             st.emit("system", f"Attempt {n} of the {title} organ",
-                    "A fresh seed: new examples and new held-out requests. "
-                    + (f"{minutes:.0f} minutes for this attempt" if math.isfinite(minutes) else "No time limit: it goes on until "
-                       "it passes the gate or the core gives up, and you can press Stop at any time")
-                    + (f", {left:.0f} minutes left in total." if math.isfinite(left) else "."), attempt=n)
-            passed, summary = self._attempt(name, minutes, n)
+                    ("No time limit; you can press Stop at any time. " if n == 1 else
+                     "A fresh seed: new examples and new held-out requests. ")
+                    + f"The core's own estimate was {plan['minutes']:.0f} minutes.", attempt=n)
+            passed, summary = self._attempt(name, plan, n, first)
             record.append(summary)
+            first = None
             if passed:
                 return
             st.emit("system", f"Attempt {n} ended: {summary['outcome']}", f"{summary['reason']}. {summary['gate_attempts']} gate "
                     f"attempt(s). Nothing was registered.", outcome=summary["outcome"])
+            if summary["outcome"] != "STUCK":
+                break
         scores = [a for r in record for a in r.get("attempts", [])]
         best = max(scores, key=lambda a: (a["correct_right"] + a["refused"]), default=None)
-        st.emit("system", f"No organ for {title}", f"{len(record)} attempt(s) in {self.minutes:.0f} minutes, none passed "
-                "the gate. Nothing was registered. "
+        st.emit("system", f"No organ for {title}", f"{len(record)} attempt(s), "
+                "none passed the gate. Nothing was registered. "
                 + (f"The best gate score: {gate.line(best)} " if best else "The core never submitted an organ to the gate. ")
-                + "You can press the task again.", outcome="FAILED")
+                + "You can give the task again to get a new proposal.", outcome="FAILED")
 
-    def _attempt(self, name: str, minutes: float, n: int) -> tuple:
+    def _attempt(self, name: str, plan: dict, n: int, first: tuple = None) -> tuple:
+        """`first` is (seed, user, handed) from the plan step; a further attempt draws its own with a new seed."""
         st = self.state
-        own = self.own.get(name)
-        description = own["description"] if own else tasks.description(name)
-        seed = f"demo-{uuid.uuid4().hex[:8]}"
-        user = person.PersonUser(own, self._ask_person) if own else SimulatedUser(tasks.task(name), seed)
+        if first:
+            seed, user, handed = first
+            description = self.own[name]["description"] if name in self.own else tasks.description(name)
+        else:
+            seed = f"demo-{uuid.uuid4().hex[:8]}"
+            description, user, handed = self._task(name, seed)
         jail = self._jail = jail_mod.Jail(self.jail_root)
         run = TaskRun(self.core, jail, user, name, description, seed, self.out / "runs",
-                      time.time() + minutes * 60, session.machine_facts(self.core), self.device,
-                      log=lambda line: print(line, flush=True), observe=self._observe, given=self.given)
+                      math.inf, session.machine_facts(self.core), self.device,
+                      log=lambda line: print(line, flush=True), observe=self._observe, given=self.given,
+                      plan=intake.plan_text(plan))
         st.set_status("setting up the task folder", name)
-        run.prepare()
-        if own:
+        run.prepare(handed=handed)
+        if name in self.own:
             user.asking = True       # from now on, asking for more asks the person
-            attached = (f"{run.given_examples} answered examples and {run.given_refusals} requests to refuse, typed by you, are "
-                        f"attached. The core may ask you for more here. {len(own['held_correct'])} answered and "
-                        f"{len(own['held_refuse'])} must-refuse requests you typed are held back for the gate; the core never sees them.")
-        else:
-            attached = (f"{run.given_examples} answered examples, {run.given_refusals} requests to refuse and "
-                        f"{len(run.inputs_given)} requests without answers are attached (a stand-in user that draws from the "
-                        f"task's generator); the core may ask for more.")
-        st.emit("user", self.title(name), description, rows=[{"input": q, "output": a} for q, a in run.first[:tasks.SHOWN_ROWS]],
-                attached=attached)
-        started = time.time()
+        started, waited = time.time(), self._waited
         final = run.run()
         jail.kill_all()
         jail.clear_shared_memory()
         self.check_core()
+        used = {"minutes": round((time.time() - started - (self._waited - waited)) / 60, 1),
+                "rows": sum(n_rows for _f, n_rows in run.last_train),
+                "size": final.attempts[-1]["params"] if final.attempts else None}
         summary = {"task": name, "seed": seed, "attempt": n, "outcome": final.outcome, "reason": final.reason,
                    "turns": len(final.turns), "seconds": round(time.time() - started, 1), "asks": final.asks,
+                   "plan": {k: v for k, v in plan.items() if k != "reply"}, "used": used,
                    "gate_attempts": len(final.attempts),
                    "attempts": [{k: v for k, v in a.items() if k != "serve"} for a in final.attempts]}
         (self.out / f"build_{name}_{seed}.json").write_text(json.dumps(summary, default=str), encoding="utf-8")
         if final.outcome != "PASSED":
             return False, summary
         self._register(run, name, description, started, n)
+        st.emit("system", "Proposed and used", f"Size {plan['size']:,} proposed, {used['size']:,} built; rows {plan['rows']:,} "
+                f"proposed, {used['rows']:,} in the last training; {plan['minutes']:.0f} minutes estimated, {used['minutes']} taken "
+                "by this attempt.")
         return True, summary
 
     def _register(self, run: TaskRun, name: str, description: str, started: float, build_attempt: int) -> None:
@@ -210,6 +310,8 @@ class Engine:
 
     def _publish_organs(self) -> None:
         with self.state.lock:
+            self.state.direct = [{"name": n, "title": d["title"], "right": d["right"], "n": d["n"], "refused": d["refused"],
+                                  "n_refuse": d["n_refuse"], "samples": self.samples.get(n, [])} for n, d in self.direct.items()]
             self.state.organs = [{"name": o.name, "title": self.title(o.name), "own": o.name in self.own, "card": o.card, "params": o.params,
                                   "seconds": round(o.seconds), "attempt": o.attempt, "answered": o.answered, "refused": o.refused,
                                   "samples": self.samples.get(o.name, []),
@@ -218,19 +320,23 @@ class Engine:
                                  for o in self.store.organs.values()]
 
     def _ask_person(self, kind: str, n: int) -> list:
-        """The core asked for more than the person typed: the page shows a box, and the job waits for the answer."""
+        """The core asked for more than the person typed: the page shows a box, and the job waits for the answer or Stop,
+        however long that takes. Fewer rows than asked for are accepted."""
         st = self.state
         what = "answered examples (request => answer)" if kind == "examples" else "requests that must be refused"
         with st.lock:
             st.need = {"kind": kind, "n": n, "text": f"The core is asking you for {n} more {what}. Type them below, or say there are none."}
             self._provided.clear()
         st.emit("system", f"The core asks you for {n} more {kind}", st.need["text"])
-        st.set_status("waiting for you", f"the core asked for {n} more {kind}; up to {person.MORE_WAIT_SECONDS // 60} minutes")
+        st.set_status("waiting for you", f"the core asked for {n} more {kind}")
+        asked = time.time()
         try:
             got = person.wait_for(lambda: self._provided.pop(0) if self._provided else None, st.check_stop)
         finally:
             with st.lock:
                 st.need = None
+            waited = time.time() - asked
+            self._waited += waited
         return got or []
 
     # ------------------------------------------------------------ watching the loop
@@ -261,14 +367,39 @@ class Engine:
                                                                   "refused", "refuse_n")})
 
     # ------------------------------------------------------------ answering
+    def _answer_directly(self, text: str, out: dict) -> bool:
+        """A request no organ answered, of a task the core does itself. True when the core has replied to it."""
+        if not self.direct:
+            return False
+        names = list(self.direct)
+        prompts = [organs.DIRECT_ROUTE_PROMPT.format(description=d["description"], examples=intake.worked(d["examples"]),
+                                                     request=text) for d in self.direct.values()]
+        replies = self.core.generate_many(prompts, temperature=0.0, max_new_tokens=4)
+        out["routes"] = out["routes"] + [{"organ": f"core: {n}", "said": r.strip(), "takes": organs.takes(r)}
+                                         for n, r in zip(names, replies)]
+        name = next((n for n, r in zip(names, replies) if organs.takes(r)), None)
+        if name is None:
+            return False
+        d = self.direct[name]
+        raw = intake.answer_directly(self.core, d["description"], d["examples"], [text])[0]
+        if raw == gate.DEFAULT_REFUSAL:
+            self.state.emit("refusal", "Refused", f"The core does the {d['title']} task itself and refused this request.",
+                            routes=out["routes"], tried=out["tried"])
+        else:
+            self.state.emit("answer", raw, "", by_core=True, organ="", organ_title=d["title"], routes=out["routes"],
+                            tried=out["tried"])
+        return True
+
     def _answer(self, text: str) -> None:
         st = self.state
         st.emit("user", "You", text)
-        if not self.store.organs:
+        if not self.store.organs and not self.direct:
             st.emit("system", "No organ yet", "Nothing has been built in this session. Pick a task to teach the core first.")
             return
         st.set_status("routing", "the core reads each organ's card and says YES or NO")
-        out = self.store.serve(self.core, text)
+        out = self.store.serve(self.core, text) if self.store.organs else {"routes": [], "tried": [], "winner": None}
+        if not out["winner"] and self._answer_directly(text, out):
+            return
         self._publish_organs()
         winner = out["winner"]
         if winner:

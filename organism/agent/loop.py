@@ -1,6 +1,7 @@
 """The sandboxed core working on one task: the core writes and runs, code carries its actions out and reports facts.
 
-The only limit on the work is time (the GPU session's, stated to the core). No action counts, no ask counts, no size cap.
+The only limit on the work is time: the task's deadline where one is set, stated to the core (the chat sets none). One
+command may run for all of it. No action counts, no ask counts, no size cap.
 
 `core` needs: chat(messages, max_new_tokens, temperature) -> str; generate_many(prompts, temperature, max_new_tokens)
 -> list[str]; count_tokens(text) -> int.
@@ -17,7 +18,7 @@ from typing import Callable, Optional
 
 from organism.agent import actions, gate
 from organism.agent.jail import Jail, JailError
-from organism.agent.user import MOST_PER_ASK, SimulatedUser
+from organism.agent.user import SimulatedUser
 
 STARTER = Path(__file__).with_name("starter")
 ORGANISM = Path(__file__).resolve().parents[1]
@@ -31,7 +32,6 @@ TEMPERATURE = 0.3
 OUTPUT_HEAD, OUTPUT_TAIL = 1500, 2500
 NOTES_SHOWN = 2000
 NOTES_EARLIER = "NOTES_FROM_EARLIER_TASKS.md"
-COMMAND_MINUTES = 10   # one RUN command is stopped after this long, so a hung command cannot take the whole task
 STUCK_SAME = 12     # this many identical replies with identical results in a row: recorded as STUCK
 
 
@@ -74,15 +74,16 @@ def clip(text: str, head: int = OUTPUT_HEAD, tail: int = OUTPUT_TAIL) -> str:
     return f"{text[:head]}\n[... {len(text) - head - tail} characters not shown; READ a file to see more ...]\n{text[-tail:]}"
 
 
-def instructions(description: str, examples: list, machine: str, refusals: list = (), inputs: list = ()) -> str:
+def instructions(description: str, examples: list, machine: str, refusals: list = (), inputs: list = (), plan: str = "") -> str:
     shown = "\n".join(json.dumps({"input": q, "output": a}) for q, a in examples[:SHOWN_EXAMPLES])
     refused = "\n".join(json.dumps({"input": q}) for q in refusals[:SHOWN_EXAMPLES])
     notes = (STARTER / "README.md").read_text(encoding="utf-8").strip()
+    approved = f"\nTHE PLAN you proposed and the user approved (its time is your estimate, not a limit):\n{plan}\n" if plan else ""
     return f"""You are the core of a system that learns narrow tasks. You build a small model (an "organ"), trained from scratch, that then does one task without you. You work by writing files and running commands on a Linux machine, and by asking the user.
 
 THE TASK, in the user's words:
 {description}
-
+{approved}
 What the user has already given you:
 - data/task_examples.jsonl: {len(examples)} requests with the user's answers. The first of them:
 {shown}
@@ -106,7 +107,7 @@ ASK REFUSALS <n>        n requests the user says must be refused, saved to a fil
 ASK QUESTION <text>
 SUBMIT <folder>         hands <folder>/organ.pt (and <folder>/serve.json if you wrote one) to the gate
 GIVEUP <reason>
-A person types every example and answer by hand; one ask returns at most {MOST_PER_ASK}. serve.json is optional: {{"refusal_text": "REFUSE", "floor": null}}; with a number as floor, an answer whose mean log probability is below it counts as refused.
+A person types every example and answer by hand. serve.json is optional: {{"refusal_text": "REFUSE", "floor": null}}; with a number as floor, an answer whose mean log probability is below it counts as refused.
 
 YOUR FOLDER (README.md):
 {notes}
@@ -122,7 +123,7 @@ MENU = """COMMANDS (shown every turn; a line starting with one of these words is
   RUN python prep.py --answered FILE... [--refuse FILE...] [--labelled FILE...] [--keep-back N] [--keep-back-refuse M] [--out data/train.jsonl]
         builds a training file: --refuse rows get the answer REFUSE; reports sources, duplicates, conflicts; sets examples aside in data/kept.jsonl
   RUN python train.py --data FILE [FILE...] [--refuse FILE...] --out FOLDER [--params N] [--epochs N] [--lr X] [--batch N] [--minutes N] [--keep best|last]
-        defaults: --params 2000000 --epochs 60 --lr 0.001 --batch 64 --minutes 15; organ.pt holds the epoch with the lowest validation loss (--keep last: the last)
+        defaults: --params 2000000 --epochs 60 --lr 0.001 --batch 64, no --minutes limit; organ.pt holds the epoch with the lowest validation loss (--keep last: the last)
   RUN python predict.py FOLDER FILE            answers the requests in FILE (scores them when FILE has "output")
   RUN python gatecheck.py FOLDER --correct data/kept.jsonl [--refuse data/kept_refuse.jsonl] [--floors -1.0,-0.5,-0.2]
         scores an organ on requests you hold, like the gate, and shows what each confidence floor would do
@@ -164,10 +165,12 @@ def repeated_failure(failed: list) -> str:
 class TaskRun:
     def __init__(self, core, jail: Jail, user: SimulatedUser, name: str, description: str, seed: str, out: Path,
                  deadline: float, machine: str, device: str, log: Callable[[str], None] = print,
-                 observe: Callable[[dict], None] = lambda event: None, given: tuple = (GIVEN_EXAMPLES, GIVEN_REFUSALS, GIVEN_INPUTS)):
+                 observe: Callable[[dict], None] = lambda event: None, given: tuple = (GIVEN_EXAMPLES, GIVEN_REFUSALS, GIVEN_INPUTS),
+                 plan: str = ""):
         """`observe` gets one dict per step, for a live display: {"kind": "thinking" | "reply" | "action_start" | "action" |
         "output" | "script_asks" | "gate" | "outcome", ...}. It only watches; an exception it raises ends the task."""
         self.observe = observe
+        self.plan = plan            # the approved plan, shown to the core; "" where no plan step ran
         self.given = given          # what the (simulated) user hands over before the work starts: answered examples, requests to refuse, requests without answers
         self.core, self.jail, self.user, self.seed, self.out = core, jail, user, seed, Path(out)
         self.description, self.deadline, self.machine, self.device, self.log = description, deadline, machine, device, log
@@ -197,16 +200,20 @@ class TaskRun:
         left = self.left_minutes()
         return unlimited if left == float("inf") else f"{left:.0f}{after}"
 
-    def prepare(self, earlier_notes: str = "") -> None:
+    def prepare(self, earlier_notes: str = "", handed: tuple = None) -> None:
+        """`handed` = (examples, refusals, inputs) already taken from the user (the plan step), instead of taking them now."""
         self.s.started = time.time()
         self.jail.setup()
         for name, text in starter_files().items():
             self.jail.write(name, text)
-        n_examples, n_refusals, n_inputs = self.given
-        self.first = self.user.examples(n_examples)
-        self.refusals_given = self.user.refusals(n_refusals)
+        if handed:
+            self.first, self.refusals_given, self.inputs_given = (list(x) for x in handed)
+        else:
+            n_examples, n_refusals, n_inputs = self.given
+            self.first = self.user.examples(n_examples)
+            self.refusals_given = self.user.refusals(n_refusals)
+            self.inputs_given = self.user.inputs(n_inputs)
         self.given_examples, self.given_refusals = len(self.first), len(self.refusals_given)
-        self.inputs_given = self.user.inputs(n_inputs)
         for path, rows in (("data/task_examples.jsonl", [{"input": q, "output": a} for q, a in self.first]),
                            ("data/task_refusals.jsonl", [{"input": q} for q in self.refusals_given]),
                            ("data/task_inputs.jsonl", [{"input": q} for q in self.inputs_given])):
@@ -221,7 +228,7 @@ class TaskRun:
         asked = sum(x.get("got", 0) for x in self.s.asks if x.get("kind") in ("EXAMPLES", "ANSWERS"))
         asked_r = sum(x.get("got", 0) for x in self.s.asks if x.get("kind") == "REFUSALS")
         lines = [f"\nFACTS: the user's answered examples: {self.given_examples} given at the start, {asked} asked for since "
-                 f"(ASK EXAMPLES <n> brings up to {MOST_PER_ASK} per ask); requests to refuse: {self.given_refusals} given, {asked_r} asked for since."]
+                 f"(ASK EXAMPLES <n> asks for more); requests to refuse: {self.given_refusals} given, {asked_r} asked for since."]
         kept = []
         for name in ("data/kept.jsonl", "data/kept_refuse.jsonl"):
             try:
@@ -265,7 +272,7 @@ class TaskRun:
 
     def messages(self) -> list:
         first = {"role": "user", "content": instructions(
-            self.description, self.first, self.machine, self.refusals_given, self.inputs_given)}
+            self.description, self.first, self.machine, self.refusals_given, self.inputs_given, self.plan)}
         status = self.status()
         budget = CONTEXT_TOKENS - REPLY_TOKENS - 600
         used = self.core.count_tokens(first["content"]) + self.core.count_tokens(status)
@@ -470,8 +477,7 @@ class TaskRun:
                 self.log(f"[progress] {self.s.name} running ({last[0] - t0:.0f}s): {line[:160]}")
 
         t0 = time.time()
-        capped = left > COMMAND_MINUTES * 60
-        res = self.jail.run(["bash", "-c", a.arg], timeout_s=max(min(left, COMMAND_MINUTES * 60), 5), ask_core=ask_core, on_line=on_line)
+        res = self.jail.run(["bash", "-c", a.arg], timeout_s=max(left, 5), ask_core=ask_core, on_line=on_line)
         last_line = next((ln.strip() for ln in reversed(res.output.splitlines()) if ln.strip()), "(no output)")
         self.failed_runs = [] if res.code == 0 else self.failed_runs + [last_line[:200]]
         self.s.core_calls_by_scripts += res.core_calls
@@ -482,8 +488,7 @@ class TaskRun:
                 self.last_train = [(f, int(n)) for f, n in rows]
         if res.code == 0:
             self.keep_scores(a.arg, res.output, res.seconds)
-        end = (f"stopped: this command's time limit ({COMMAND_MINUTES} minutes) ended" if capped else "stopped: the task's time ended") \
-            if res.code is None else f"exit code {res.code}"
+        end = "stopped: the task's time ended" if res.code is None else f"exit code {res.code}"
         asked = f"; it asked the core {res.core_prompts} prompts" if res.core_prompts else ""
         return f"{end} (took {res.seconds:.0f}s{asked})\n{clip(res.output.strip()) or '(no output)'}"
 

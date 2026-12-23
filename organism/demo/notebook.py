@@ -111,7 +111,7 @@ print("files that hold trained weights:", weights or "none: every organ in this 
 RUN_CELL = '''#@title 2. Start the demo (set-up takes about 10 minutes; keep this cell running) {{display-mode: "form"}}
 # It installs uv and vLLM, downloads the 4-bit core (about 5.5 GB), loads it, attacks the sandbox, and opens a Cloudflare tunnel.
 # Below, it prints an address and an access code. Open the address in a browser tab.
-# A build has no time limit: press Stop on the page to end it. Colab's own session limits still apply.
+# Nothing is built until you say yes on the page. A build has no time limit: press Stop to end it. Colab's session limits still apply.
 import os, subprocess, sys
 os.chdir("{root}")
 env = {{**os.environ, "PYTHONPATH": "{root}", "PYTHONUNBUFFERED": "1"}}
@@ -127,15 +127,16 @@ except KeyboardInterrupt:
 
 INTRO = """# Organism: watch a frozen core build its own organs
 
-You teach a task in a chat. A frozen 7B language model (the *core*) writes its own scripts in a sandbox, asks you for more
-examples, trains a small model (an *organ*) from scratch, and submits it to a gate. Then you ask the organs it built for answers.
-A build has **no time limit**: it goes on, with a fresh attempt after a failed one, until it passes or you press **Stop**.
+You give a task in a chat. A frozen 7B language model (the *core*) first checks whether it can do the task itself, then whether
+an organ it already built can. If neither, it proposes a build (organ size, training rows and where they come from, time, what
+it needs from you) and waits for your yes or no. On yes it writes its own scripts in a sandbox, trains a small model (an
+*organ*) from scratch and submits it to a gate. Then you ask for answers.
 
 **What to expect, honestly**
 
 * **No trained organ is anywhere in this notebook.** The organs you see are trained live, here, by the core, in a few minutes each.
-* **The three tasks were picked after seeing results**: nine everyday tasks were each built several times with fresh seeds by this same core on a T4 (the screening of 2026-12-22), and these three passed the gate most often: Dock urgency 5 of 5 builds, Facility queue 4 of 7, Parcel band 1 of 9 (0 of 4 after a fix to how the core's replies are read, which it often wrapped in a code block that was not read). The other six passed 0 or 1 times. Parcel band is the weak one and is likely to fail in front of you; a failure is shown with its gate score. A build can fail: the core is given several attempts with fresh seeds and every attempt is shown and counted. This demo is not the pre-registered evidence.
-* **"A task of your own" is untested.** You type the task, some examples, and held-out answered and must-refuse requests; the core never sees the held-out ones and the same gate judges them. It may fail, and then the page shows the score. It was not screened: it can work or fail./
+* **The three tasks were picked after seeing results**: nine everyday tasks were each built several times with fresh seeds by this same core on a T4 (the screening of 2026-12-22), and these three passed the gate most often: Dock urgency 5 of 5 builds, Facility queue 4 of 7, Parcel band 1 of 9 (0 of 4 after a fix to how the core's replies are read, which it often wrapped in a code block that was not read). The other six passed 0 or 1 times. Parcel band is the weak one and is likely to fail in front of you; a failure is shown with its gate score. Those records were made with fixed time limits and without the check-and-propose steps, which have **not been run with a real core**. A build can fail, and every attempt is shown. This demo is not the pre-registered evidence.
+* **"A task of your own" is untested.** You type the task, some examples, and held-out answered and must-refuse requests; the core never sees the held-out ones and the same gate judges them. It may fail, and then the page shows the score. It was not screened.
 * **The gate here is the demo's own**, with held-out and must-refuse requests kept in the server process, out of the core's reach. It is not the pre-registered gate.
 * **The core is a 4-bit (AWQ) Qwen2.5-7B-Instruct**, because the full 7B does not fit one T4. Every earlier measurement used the full 7B, so this core is unmeasured.
 * The 7B answering directly from the same examples does just as well on these tasks. The demo shows the core *building, certifying and then using its own small organs*, not an accuracy win.

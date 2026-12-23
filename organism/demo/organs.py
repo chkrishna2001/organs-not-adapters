@@ -11,6 +11,7 @@ import math
 from dataclasses import dataclass, field
 
 from organism.agent import gate
+from organism.agent.intake import diverse, worked
 
 ROUTE_PROMPT = """A small specialised model (an "organ") is registered with this card:
 {card}
@@ -37,6 +38,18 @@ Answers with: the form and the possible values of its answer.
 Refuses: what it will not answer."""
 
 
+DIRECT_ROUTE_PROMPT = """A task is registered that you do yourself, described by the user as:
+{description}
+
+Requests of it, with the answers:
+{examples}
+
+A new request arrives:
+{request}
+
+Is this request of the same kind, so that the task covers it? The wording and the details may differ. Reply with one word: YES or NO."""
+
+
 @dataclass
 class Organ:
     name: str
@@ -59,19 +72,6 @@ def make_card(core, description: str, examples: list) -> str:
     text = core.generate_many([CARD_PROMPT.format(description=description, examples=shown)], temperature=0.0,
                               max_new_tokens=320)[0]
     return text.strip()[:900] or description
-
-
-def diverse(rows: list, n: int) -> list:
-    """n rows, those with an answer not yet shown first, so every kind of answer the organ gives appears in its card."""
-    seen, first, rest = set(), [], []
-    for q, a in rows:
-        (rest if a in seen else first).append((q, a))
-        seen.add(a)
-    return (first + rest)[:n]
-
-
-def worked(examples: list) -> str:
-    return "\n".join(f"request: {q}\nanswer: {a}" for q, a in examples)
 
 
 def takes(reply: str) -> bool:

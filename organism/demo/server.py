@@ -24,7 +24,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from organism.demo import gpu, person, tasks
-from organism.demo.engine import ATTEMPT_MINUTES, MINUTES_PER_BUILD, Engine
+from organism.demo.engine import Engine
 from organism.demo.state import DemoState
 
 HERE = Path(__file__).resolve().parent
@@ -100,6 +100,19 @@ def build_app(state: DemoState, engine_box: list, code: str, notice: str, offer:
             return refuse(str(exc))
         return {"ok": True} if engine_box[0].build_own(spec) else refuse(f"Busy: {state.busy}. Wait for it, or press Stop.")
 
+    @app.post("/api/approve")
+    async def approve(request: Request):
+        form = await request.json()
+        if not engine_box:
+            return refuse("The core is still loading.")
+        if not isinstance(form.get("yes"), bool):
+            return refuse("Say yes or no.")
+        try:
+            done = engine_box[0].decide(str(form.get("id", "")), form["yes"])
+        except ValueError as exc:
+            return refuse(str(exc))
+        return {"ok": True} if done else refuse(f"Busy: {state.busy}. Wait for it, or press Stop.")
+
     @app.post("/api/provide")
     async def provide(request: Request):
         form = await request.json()
@@ -151,11 +164,8 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=int(os.environ.get("ORGANISM_DEMO_PORT", "8000")))
     ap.add_argument("--out", default=os.environ.get("ORGANISM_DEMO_OUT", "runs/demo"))
     ap.add_argument("--jail", default="/srv/orgjail")
-    ap.add_argument("--minutes", type=float, default=MINUTES_PER_BUILD, help="a time limit on one organ, over all its attempts (0: none)")
     ap.add_argument("--given", default="", help="what the user hands over at the start: examples,refusals,inputs (default: the "
                     "evidence run's 300,100,500; the core can ask for more)")
-    ap.add_argument("--attempt-minutes", type=float, default=ATTEMPT_MINUTES,
-                    help="a time limit on one attempt (0: none); after a failed attempt the core starts again with a fresh seed")
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 where a platform's proxy must reach it (the page needs the access code)")
     ap.add_argument("--core-url", default="", help="use a core served by an OpenAI-compatible server (e.g. a 70B on a bigger GPU) "
                     "instead of loading one here; the key is read from the first line of stdin")
@@ -202,13 +212,13 @@ def main() -> int:
 
             context, core, raw = core_mod.load(state)
             check_core, secrets_ = raw.assert_weights_unchanged, sorted(raw._snapshot.glob("*.safetensors"))
-        engine = Engine(state, core, out, Path(args.jail), device, args.minutes, args.attempt_minutes, lock=lock_paths(hf_home),
+        engine = Engine(state, core, out, Path(args.jail), device, lock=lock_paths(hf_home),
                         secret_files=secrets_, secret_strings=[remote_key] if remote_key else [], check_core=check_core,
                         given=tuple(int(x) for x in args.given.split(",")) if args.given else None)
         if not engine.prepare():
             raise RuntimeError("the sandbox or its tools failed their check; no organ is built without them (see above)")
         box.append(engine)
-        state.emit("system", "Ready", "Pick a task to teach the core. It builds the organ now, in front of you.")
+        state.emit("system", "Ready", "Give the core a task. It checks whether it or an organ can already do it; if not, it proposes a build and waits for your yes.")
         state.set_status("ready")
         while True:
             time.sleep(3600)

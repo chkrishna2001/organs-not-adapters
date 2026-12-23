@@ -180,9 +180,7 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--core", default="auto", help="auto, or a key from organism/demo/gpu.py")
     ap.add_argument("--work", default=default_work())
-    ap.add_argument("--minutes", type=float, default=0, help="a time limit on one organ (none when 0)")
     ap.add_argument("--given", default="", help="examples,refusals,inputs the user hands over at the start (see the server)")
-    ap.add_argument("--attempt-minutes", type=float, default=0, help="a time limit on one attempt (none when 0)")
     ap.add_argument("--offer", default="", help="all: offer every learnable task (the screening)")
     ap.add_argument("--url-file", default="", help="also write the address and code here (two lines)")
     args = ap.parse_args()
@@ -213,12 +211,8 @@ def main() -> int:
     cmd = [sys.executable, "-u", "-m", "organism.demo.server", "--port", str(args.port)]
     if args.scripted:
         cmd.append("--scripted")
-    if args.minutes:
-        cmd += ["--minutes", str(args.minutes)]
     if args.given:
         cmd += ["--given", args.given]
-    if args.attempt_minutes:
-        cmd += ["--attempt-minutes", str(args.attempt_minutes)]
     if args.offer:
         cmd += ["--offer", args.offer]
     log = out / "server.log"

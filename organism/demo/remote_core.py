@@ -21,7 +21,7 @@ class RemoteCoreError(RuntimeError):
 class RemoteChatCore:
     remote = True
 
-    def __init__(self, base_url: str, model: str, key: str, workers: int = 8, retries: int = 6, timeout_s: float = 300.0,
+    def __init__(self, base_url: str, model: str, key: str, workers: int = 8, retries: int = 12, timeout_s: float = 300.0,
                  sleep=time.sleep):
         assert key, "no key"
         self.base_url, self.model_name, self._key = base_url.rstrip("/"), model, key      # base_url ends in /v1

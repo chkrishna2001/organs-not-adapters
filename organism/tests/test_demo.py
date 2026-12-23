@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import torch
 
-from organism.agent import gate
+from organism.agent import gate, intake
 from organism.demo import organs, scripted, tasks
 from organism.demo.state import DemoState, Stopped
 from organism.organs.model import TinyLM, TinyLMConfig
@@ -116,11 +116,13 @@ def test_the_loop_end_to_end_with_a_scripted_core(tmp_path_factory):
     work = Path(f"/tmp/orgdemo_{uuid.uuid4().hex[:6]}")
     work.mkdir()
     state = DemoState(echo=False)
-    engine = Engine(state, scripted.ScriptedCore(), work / "out", work / "jail", "cpu", minutes=20,
+    engine = Engine(state, scripted.ScriptedCore(), work / "out", work / "jail", "cpu",
                     lock=[str(repo), str(work / "out"), "/root"])
     assert engine.prepare(), [e["text"] for e in state.events]
     assert engine.build("dock_urgency")
     assert not engine.ask("hello")                       # busy: one job at a time
+    _wait(engine)
+    assert engine.decide(state.plan["id"], True)         # nothing is built before the yes
     _wait(engine)
     kinds = [e["kind"] for e in state.events]
     assert "gate" in kinds and "ask" in kinds and state.train_run >= 1
@@ -210,6 +212,12 @@ def test_the_server_starts_one_job_and_says_when_it_is_busy():
         def __init__(self):
             self.built, self.free = [], True
 
+        def decide(self, plan_id, yes):
+            if plan_id != "p1":
+                raise ValueError("That proposal is no longer open.")
+            self.said = yes
+            return self.free
+
         def build(self, name):
             tasks.task(name)
             self.built.append(name)
@@ -226,6 +234,9 @@ def test_the_server_starts_one_job_and_says_when_it_is_busy():
     h = {"x-code": "right-code"}
     assert client.post("/api/build", json={"task": "parcel_band"}, headers=h).json() == {"ok": True}
     assert client.post("/api/build", json={"task": "crate_contents"}, headers=h).status_code == 400
+    assert client.post("/api/approve", json={"id": "p1", "yes": False}, headers=h).json() == {"ok": True} and engine.said is False
+    assert client.post("/api/approve", json={"id": "p1", "yes": "yes"}, headers=h).status_code == 400
+    assert client.post("/api/approve", json={"id": "old", "yes": True}, headers=h).status_code == 400
     engine.free, state.busy = False, "building the parcel_band organ"
     assert "Busy: building the parcel_band organ" in client.post("/api/query", json={"text": "x"}, headers=h).json()["error"]
     assert client.post("/api/query", json={"text": "x" * 500}, headers=h).status_code == 400
@@ -279,33 +290,140 @@ def test_stop_ends_the_loop_from_the_next_step(tmp_path):
     assert not idle.state.stop_requested
 
 
-def test_a_failed_attempt_is_followed_by_a_fresh_one_until_it_passes_or_time_ends(tmp_path, monkeypatch):
+def _pending(minutes):
+    return {"id": "p", "name": "dock_urgency", "seed": "s", "user": None, "handed": ([], [], []), "plan": {"minutes": minutes}}
+
+
+def test_the_proposed_time_is_no_limit_and_only_a_stuck_run_is_started_again(tmp_path, monkeypatch):
     clock = [1000.0]
     monkeypatch.setattr("organism.demo.engine.time.time", lambda: clock[0])
-    engine = _watching_engine(tmp_path)
-    engine.minutes, engine.attempt_minutes = 30, 10
-    calls = []
 
-    def attempt(name, minutes, n):
-        calls.append((n, minutes))
-        clock[0] += minutes * 60
-        return n == 2, {"outcome": "PASSED" if n == 2 else "TIME", "reason": "r", "gate_attempts": 0}
+    def run(outcomes):
+        engine = _watching_engine(tmp_path)
+        calls = []
+
+        def attempt(name, plan, n, first=None):
+            calls.append(first is not None)
+            clock[0] += 10 * 3600                                   # far past any estimate
+            outcome = outcomes[n - 1]
+            return outcome == "PASSED", {"outcome": outcome, "reason": "r", "gate_attempts": 0}
+
+        engine._attempt = attempt
+        engine._build(_pending(90))
+        return calls, [e["title"] for e in engine.state.events]
+
+    calls, titles = run(["STUCK", "STUCK", "STUCK", "PASSED"])
+    assert calls == [True, False, False, False] and not any(t.startswith("No organ for") for t in titles)
+    calls, titles = run(["GIVEUP"])                                  # the core's own decision is not overridden
+    assert len(calls) == 1 and "No organ for Dock urgency" in titles
+
+
+# ---------------------------------------------------------------- a task is given: self, organ, plan, yes or no
+class _Core(scripted.ScriptedCore):
+    """The scripted core with its three decisions set by the test."""
+
+    def __init__(self, self_says="no", organ_says="none", direct=""):
+        super().__init__()
+        self.self_says, self.organ_says, self.direct, self.seen = self_says, organ_says, direct, []
+
+    def chat(self, messages, max_new_tokens, temperature):
+        asked = messages[0]["content"]
+        self.seen.append(asked)
+        if intake.SELF_ASK in asked:
+            return f"I compared the answers.\nSELF: {self.self_says}"
+        if intake.ORGAN_ASK in asked:
+            return f"**ORGAN:** {self.organ_says}"
+        return super().chat(messages, max_new_tokens, temperature)
+
+    def _one(self, prompt):
+        if prompt.startswith("You do this task for a user yourself"):
+            return self.direct
+        return super()._one(prompt)
+
+
+def _given(tmp_path, core, task="dock_urgency", organ=None):
+    engine = _watching_engine(tmp_path)
+    engine.core = core
+    if organ:
+        engine.store.add(organ)
+    assert engine.build(task)
+    _wait(engine, 120)
+    assert not [e for e in engine.state.events if e["kind"] == "error"], engine.state.events[-1]
+    return engine
+
+
+def test_the_core_that_does_the_task_itself_builds_nothing_and_answers_it(tmp_path):
+    core = _Core(self_says="yes", direct="urgent")
+    engine = _given(tmp_path, core)
+    assert "dock_urgency" in engine.direct and engine.pending is None and engine.state.plan is None
+    assert not engine.store.organs and engine.state.direct[0]["name"] == "dock_urgency"
+    assert not any(intake.PLAN_ASK in s for s in core.seen)
+    sample = engine.samples["dock_urgency"][0]
+    assert engine.ask(sample)
+    _wait(engine, 120)
+    last = engine.state.events[-1]
+    assert (last["kind"], last["title"], last["by_core"]) == ("answer", "urgent", True)
+
+
+def test_an_organ_that_can_do_the_task_is_used_and_nothing_is_proposed(tmp_path, monkeypatch):
+    task = tasks.task("dock_urgency")
+    truth = {}
+    import organism.demo.engine as engine_mod
+
+    real = engine_mod.SimulatedUser
+
+    class Remembering(real):
+        def examples(self, n):
+            rows = super().examples(n)
+            truth.update(rows)
+            return rows
+
+    monkeypatch.setattr(engine_mod, "SimulatedUser", Remembering)
+    monkeypatch.setattr(gate, "answer", lambda model, q, device: (truth.get(q, "?"), -0.1))
+    core = _Core(organ_says="dock_urgency")
+    organ = _tiny_organ("dock_urgency", "x", "a dock card")
+    engine = _given(tmp_path, core, organ=organ)
+    check = [e for e in engine.state.events if e["kind"] == "check"][-1]
+    assert check["title"].startswith("A registered organ does this: Dock urgency") and "exact answer on 30/30" in check["text"]
+    asked = next(s for s in core.seen if intake.ORGAN_ASK in s)
+    assert "a dock card" in asked and "exact answer to 30" in asked                      # the evidence reaches the core
+    assert engine.pending is None and (organ.answered, organ.refused) == (0, 0)          # a check is not served traffic
+    assert task and not any(intake.PLAN_ASK in s for s in core.seen)
+
+
+def test_with_no_way_to_do_it_the_core_proposes_and_a_no_builds_nothing(tmp_path):
+    engine = _given(tmp_path, _Core())
+    plan = engine.state.plan
+    assert (plan["size"], plan["rows"], plan["minutes"]) == (1_000_000, 1500, 30) and plan["needs"]
+    event = engine.state.events[-1]
+    assert event["kind"] == "plan" and event["open"] and "GPU" in event["facts"]
+    built = []
+    engine._attempt = lambda *a, **k: built.append(a)
+    with pytest.raises(ValueError):
+        engine.decide("another", True)
+    assert engine.decide(plan["id"], False)
+    assert not built and engine.pending is None and engine.state.plan is None and not engine.state.busy
+    assert not event["open"] and "Nothing is built" in event["answer"]
+    with pytest.raises(ValueError):
+        engine.decide(plan["id"], True)
+
+
+def test_a_yes_builds_with_the_plan_and_the_examples_of_the_proposal(tmp_path):
+    engine = _given(tmp_path, _Core())
+    handed = engine.pending["handed"]
+    built = []
+
+    def attempt(name, plan, n, first=None):
+        built.append((name, plan, first))
+        return True, {"outcome": "PASSED"}
 
     engine._attempt = attempt
-    engine._build("dock_urgency")
-    assert [c[0] for c in calls] == [1, 2] and all(m <= 10 for _, m in calls)
-    titles = [e["title"] for e in engine.state.events]
-    assert "Attempt 1 of the Dock urgency organ" in titles and "Attempt 2 of the Dock urgency organ" in titles
-    assert "Attempt 1 ended: TIME" in titles and not any(t.startswith("No organ for") for t in titles)
-
-    clock[0], calls[:] = 1000.0, []
-    engine = _watching_engine(tmp_path / "two")
-    engine.minutes, engine.attempt_minutes = 25, 10
-    engine._attempt = lambda name, minutes, n: (calls.append(n), clock.__setitem__(0, clock[0] + minutes * 60),
-                                                (False, {"outcome": "TIME", "reason": "r", "gate_attempts": 1}))[2]
-    engine._build("parcel_band")
-    assert calls == [1, 2, 3]                           # 10 + 10 + 5 minutes; then none is left
-    assert engine.state.events[-1]["title"] == "No organ for Parcel band" and "none passed" in engine.state.events[-1]["text"]
+    assert engine.decide(engine.state.plan["id"], True)
+    _wait(engine, 120)
+    (name, plan, first), = built
+    assert name == "dock_urgency" and plan["minutes"] == 30
+    assert first[2] == handed and engine.state.plan is None
+    assert not {q for q, _a in first[1].held_out("s:attempt1", 30, 30)[0]} & {q for q, _a in handed[0]}
 
 
 def test_the_core_is_shown_what_repeats_as_a_fact():
@@ -401,7 +519,55 @@ def test_the_server_takes_the_persons_task_and_what_the_core_asked_for():
     assert client.post("/api/own", json=_form(), headers={"x-code": "wrong"}).status_code == 401
 
 
-def test_waiting_for_the_person_ends_when_they_answer_stop_or_time_runs_out():
+def test_a_plan_is_read_from_the_cores_lines_and_an_unclear_one_goes_back_to_it():
+    plan = intake.read_plan("I think it is small.\nSIZE: 2.5M\n**ROWS:** 3,000\nSOURCE: yours\nMINUTES: 3 hours\nNEEDS: nothing")
+    assert (plan["size"], plan["rows"], plan["minutes"], plan["needs"]) == (2_500_000, 3000, 180, "nothing")
+    assert intake.read_plan("SIZE: 40,000,000\nROWS: 20k\nSOURCE: s\nMINUTES: 1 h 30 min\nNEEDS: n")["minutes"] == 90
+    for bad, words in (("SIZE: 1-5 million", "range"), ("SIZE: large", "no number"), ("SIZE: 0", "positive")):
+        with pytest.raises(ValueError, match=words):
+            intake.read_plan(bad + "\nROWS: 10\nSOURCE: s\nMINUTES: 5\nNEEDS: n")
+
+    class Vague:
+        def __init__(self):
+            self.calls = []
+
+        def chat(self, messages, max_new_tokens, temperature):
+            self.calls.append(messages)
+            return "SIZE: 1M\nROWS: 100\nSOURCE: yours\nMINUTES: about an hour\nNEEDS: nothing"
+
+    core = Vague()
+    with pytest.raises(intake.Unreadable, match="MINUTES"):
+        intake.propose_plan(core, "a task", [("q", "a")], 0, 0, "facts")
+    assert len(core.calls) == intake.READ_TRIES and "could not be read" in core.calls[-1][-1]["content"]
+
+
+def test_the_session_time_left_is_a_fact_where_it_is_known(tmp_path):
+    (tmp_path / "uptime").write_text("7200.0 1.0")
+    (tmp_path / "kaggle").mkdir()
+    text, left = intake.session_facts(str(tmp_path / "uptime"), str(tmp_path / "kaggle"), str(tmp_path / "none"))
+    assert left == 600 and "10.0 h are left" in text
+    assert intake.session_facts(str(tmp_path / "uptime"), str(tmp_path / "none"), str(tmp_path / "none"))[1] is None
+    assert "1,000" in intake.measured_facts()
+
+
+def test_one_command_may_run_for_all_the_time_the_task_has(tmp_path):
+    from organism.agent.actions import Action
+    from organism.agent.jail import Result
+    from organism.agent.loop import TaskRun
+
+    seen = []
+
+    class FakeJail:
+        def run(self, argv, timeout_s, **kw):
+            seen.append(timeout_s)
+            return Result(None, "", timeout_s, 0, 0)
+
+    run = TaskRun(None, FakeJail(), None, "t", "d", "s", tmp_path, time.time() + 3 * 3600, "", "cpu")
+    out, _ok = run.act_one(Action("RUN", "python train.py"))
+    assert 3 * 3600 - 60 < seen[0] <= 3 * 3600 and out.startswith("stopped: the task's time ended")
+
+
+def test_waiting_for_the_person_ends_when_they_answer_stop_or_time_runs_out():  # no time limit of its own
     from organism.demo import person
 
     box = []
@@ -428,10 +594,12 @@ def test_a_task_of_the_persons_own_fails_honestly_with_the_gate_score_and_regist
             "RUN python train.py --data data/train.jsonl --out organ --params 200000 --epochs 3 --minutes 3",
             "SUBMIT organ", "GIVEUP the organ did not pass"]
     state = DemoState(echo=False)
-    engine = Engine(state, scripted.ScriptedCore(plan), work / "out", work / "jail", "cpu", minutes=5,
+    engine = Engine(state, scripted.ScriptedCore(plan), work / "out", work / "jail", "cpu",
                     lock=[str(repo), str(work / "out"), "/root"])
     assert engine.prepare(), [e["text"] for e in state.events]
     assert engine.build_own(person.make_spec(**_form()))
+    _wait(engine)
+    assert engine.decide(state.plan["id"], True)
     _wait(engine)
     last = state.events[-1]
     assert last["title"] == "No organ for Ticket priority" and "held-out correct requests answered right" in last["text"], \
@@ -540,25 +708,42 @@ def test_the_example_prompt_is_on_the_page_and_in_both_notebooks_and_its_format_
     assert spec["examples"][0] == ("first sample request", "label one") and len(spec["held_refuse"]) == 3
 
 
-def test_by_default_a_build_has_no_time_limit_and_goes_on_until_it_passes(tmp_path, monkeypatch):
-    clock = [1000.0]
-    monkeypatch.setattr("organism.demo.engine.time.time", lambda: clock[0])
+def test_the_page_says_there_is_no_time_limit(tmp_path):
     engine = _watching_engine(tmp_path)
-    assert engine.minutes == 0 and engine.attempt_minutes == 0
-    calls = []
-
-    def attempt(name, minutes, n):
-        calls.append(minutes)
-        clock[0] += 10 * 3600
-        return n == 4, {"outcome": "PASSED" if n == 4 else "STUCK", "reason": "r", "gate_attempts": 0}
-
-    engine._attempt = attempt
-    engine._build("dock_urgency")
-    assert calls == [float("inf")] * 4
-    texts = [e["text"] for e in engine.state.events if e["title"].startswith("Attempt 1 of")]
-    assert "No time limit" in texts[0] and "inf" not in texts[0]
     engine._observe({"kind": "thinking", "turn": 3, "minutes_left": float("inf")})
     assert engine.state.status["detail"] == "no time limit"
+
+
+def test_fewer_rows_than_asked_for_are_accepted_and_the_person_is_asked_once(tmp_path):
+    from organism.demo import person
+
+    asked = []
+
+    def more(kind, n):
+        asked.append(n)
+        return [(f"q{i}", "a") for i in range(n - 2)]
+
+    user = person.PersonUser({"examples": [], "refusals": [], "held_correct": [], "held_refuse": []}, more)
+    user.asking = True
+    assert len(user.examples(100)) == 98 and asked == [100]
+
+
+@pytest.mark.parametrize("floors", [["--floors", "-1.0,-0.5"], ["--floors", "-1.0", "-0.5"], ["--floors=-1.0,-0.5"],
+                                    ["--floors", "-1.0,", "-0.5"]])
+def test_gatecheck_reads_negative_floors_however_they_are_written(floors):
+    import argparse
+    import ast
+
+    source = (Path(__file__).resolve().parents[1] / "agent" / "starter" / "gatecheck.py").read_text(encoding="utf-8")
+    code = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == "join_floors")
+    scope: dict = {}
+    exec(compile(ast.Module([code], []), "gatecheck", "exec"), scope)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("organ")
+    ap.add_argument("--correct", default="")
+    ap.add_argument("--floors", default="")
+    got = ap.parse_args(scope["join_floors"](["organ", *floors, "--correct", "f.jsonl"]))
+    assert [float(x) for x in got.floors.split(",")] == [-1.0, -0.5] and got.correct == "f.jsonl"
 
 
 def test_stop_ends_the_running_sandbox_command_and_the_page_gets_the_job_time(tmp_path):

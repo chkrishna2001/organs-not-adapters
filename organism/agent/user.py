@@ -8,7 +8,6 @@ import random
 
 from organism.eval.task_spec import Task, draw_correct, draw_refuse
 
-MOST_PER_ASK = 5000
 RESERVE_REFUSE = 120          # must-refuse requests kept from the core for the gate, should fresh ones run out
 
 
@@ -27,7 +26,7 @@ class SimulatedUser:
 
     def _correct(self, n: int) -> list:
         out = []
-        for _ in range(min(max(n, 0), MOST_PER_ASK)):
+        for _ in range(max(n, 0)):
             try:
                 out += draw_correct(self.task, 1, self._rng, self.taken)
             except RuntimeError:        # the task has no further different request
@@ -47,13 +46,13 @@ class SimulatedUser:
 
     def answers(self, inputs: list) -> list:
         """(input, answer) for the inputs the user knows: those it gave. It cannot answer a request someone else made up."""
-        out = [(q, self.truth[q]) for q in inputs if q in self.truth][:MOST_PER_ASK]
+        out = [(q, self.truth[q]) for q in inputs if q in self.truth]
         self.counts["answers"] += len(out)
         return out
 
     def refusals(self, n: int) -> list:
         out = []
-        for _ in range(min(max(n, 0), MOST_PER_ASK)):
+        for _ in range(max(n, 0)):
             try:
                 out += [q for _g, q in draw_refuse(self.task, 1, self._rng, self.taken)] if len(out) % 3 == 0 else \
                     [self._one_refusal(len(out) % 3)]

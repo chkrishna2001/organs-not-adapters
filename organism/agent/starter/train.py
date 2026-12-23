@@ -89,7 +89,7 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--weight-decay", type=float, default=0.01)
     ap.add_argument("--context", type=int, default=1024, help="bytes of input plus answer the organ reads")
-    ap.add_argument("--minutes", type=float, default=15.0, help="stop after this long")
+    ap.add_argument("--minutes", type=float, default=0.0, help="stop after this long (0: no limit of its own)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--keep", choices=("best", "last"), default="best",
                     help="which weights organ.pt holds: lowest validation loss, or the last epoch")
@@ -149,7 +149,7 @@ def main():
         if v < best:
             best, best_epoch = v, ran
             save()
-        late = time.time() - t0 > a.minutes * 60
+        late = a.minutes > 0 and time.time() - t0 > a.minutes * 60
         if time.time() - last > 20 or epoch == a.epochs - 1 or late:
             print(f"epoch {epoch + 1}/{a.epochs} train_loss {total / len(train):.4f} val_loss {v:.4f} best {best:.4f} "
                   f"({time.time() - t0:.0f}s)", flush=True)

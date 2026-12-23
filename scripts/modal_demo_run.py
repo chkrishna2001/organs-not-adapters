@@ -125,7 +125,7 @@ def _unpack(files: dict) -> Path:
 
 @app.function(image=run_image, gpu="T4", cpu=2.0, memory=16 * 1024, timeout=3 * 3600, retries=0, max_containers=1,
               single_use_containers=True, secrets=[modal.Secret.from_name(SECRET)])
-def run_task(files: dict, driver: str, task_text: str, url: str, minutes: float, attempt_minutes: float, commit: str) -> dict:
+def run_task(files: dict, driver: str, task_text: str, url: str, minutes: float, commit: str) -> dict:
     """One demo server and one driver that types the person's task into the page's API."""
     t0 = time.time()
     root = _unpack(files)
@@ -138,8 +138,8 @@ def run_task(files: dict, driver: str, task_text: str, url: str, minutes: float,
     env = {**os.environ, "PYTHONPATH": str(root), "PYTHONUNBUFFERED": "1", "ORGANISM_DEMO_CODE": "test-code-modal"}
     print(f"[progress] {len(files)} files from commit {commit}; core {MODEL['label']} at the server; T4 container", flush=True)
     print(subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv"], capture_output=True, text=True).stdout, flush=True)
-    server = subprocess.Popen([sys.executable, "-u", "-m", "organism.demo.server", "--out", str(out / "demo"), "--minutes", str(minutes),
-                               "--attempt-minutes", str(attempt_minutes), "--core-url", url + "/v1", "--core-model", MODEL["served"],
+    server = subprocess.Popen([sys.executable, "-u", "-m", "organism.demo.server", "--out", str(out / "demo"),
+                               "--core-url", url + "/v1", "--core-model", MODEL["served"],
                                "--core-label", MODEL["label"], "--port", "8000"],
                               cwd=root, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                               errors="replace")
@@ -158,7 +158,7 @@ def run_task(files: dict, driver: str, task_text: str, url: str, minutes: float,
     threading.Thread(target=pump, daemon=True).start()
     rc = subprocess.run([sys.executable, "-u", str(root / "scripts/demo_drive.py"), "--base", "http://127.0.0.1:8000", "--code",
                          "test-code-modal", "--out", str(out / "drive"), "--tasks", "", "--own", "/root/own_task.txt",
-                         "--ready-minutes", "30", "--build-minutes", str(minutes + 20)], cwd=root, env=env).returncode
+                         "--ready-minutes", "30", "--build-minutes", str(minutes)], cwd=root, env=env).returncode
     server.terminate()
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:        # build records, transcripts, logs; never organ weights
@@ -196,8 +196,7 @@ def main() -> int:
     ap.add_argument("--out", default="runs/modal_demo")
     ap.add_argument("--task", default="")
     ap.add_argument("--access-file", default="")
-    ap.add_argument("--minutes", type=float, default=25)
-    ap.add_argument("--attempt-minutes", type=float, default=12)
+    ap.add_argument("--minutes", type=float, default=45, help="how long the driver waits beyond the time of the approved plan")
     ap.add_argument("--stop-metered", type=float, default=0, help="refuse to start if the metered cost is above this")
     a = ap.parse_args()
     if a.command == "secret":
@@ -223,7 +222,7 @@ def main() -> int:
     task_text = Path(a.task).read_text(encoding="utf-8")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    call = modal.Function.from_name(APP, "run_task").spawn(files, driver, task_text, url, a.minutes, a.attempt_minutes, commit)
+    call = modal.Function.from_name(APP, "run_task").spawn(files, driver, task_text, url, a.minutes, commit)
     (out / "call.json").write_text(json.dumps({"call_id": call.object_id, "commit": commit, "task": a.task, "start_metered": start}))
     print("spawned", call.object_id, flush=True)
     res = call.get()

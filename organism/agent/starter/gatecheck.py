@@ -56,13 +56,35 @@ def requests(path):
     return rows
 
 
+def join_floors(argv):
+    """--floors values start with "-", which argparse takes for options. Join them to the flag, however they were written:
+    "--floors -1.0,-0.5", "--floors -1.0 -0.5" or "--floors=-1.0,-0.5"."""
+    out, i = [], 0
+    while i < len(argv):
+        if argv[i] != "--floors":
+            out.append(argv[i])
+            i += 1
+            continue
+        values, i = [], i + 1
+        while i < len(argv):
+            parts = [x for x in argv[i].split(",") if x.strip()]
+            try:
+                [float(x) for x in parts]
+            except ValueError:
+                break
+            values += parts
+            i += 1
+        out.append("--floors=" + ",".join(values) if values else "--floors")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("organ")
     ap.add_argument("--correct", default="")
     ap.add_argument("--refuse", default="")
     ap.add_argument("--floors", default="-1.0,-0.5,-0.2,-0.1,-0.05")
-    a = ap.parse_args()
+    a = ap.parse_args(join_floors(sys.argv[1:]))
     if not (a.correct or a.refuse):
         raise SystemExit("give --correct FILE and/or --refuse FILE (requests you hold; see --help)")
     try:

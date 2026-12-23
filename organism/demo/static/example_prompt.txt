@@ -44,7 +44,7 @@ STEP 2: WRITE THE EXAMPLES
 - The new (held-out) lines must be fresh requests, not copies of the training lines with one value changed. They must
   cover the same kinds of case as the training lines, and must not rely on a rule the training lines never show.
 More is better: a larger set that really covers the cases gives a better organ and a more trustworthy verdict. Never pad it
-with near-copies. Each block can hold up to 500 lines; the gate uses about 30 of block 3 and 30 of block 4, so give it at
+with near-copies. The gate uses about 30 of block 3 and 30 of block 4, so give it at
 least that many. If it is too much for one reply, continue in batches and keep track of what is still uncovered.
 
 STEP 3: CHECK AND LABEL AGAIN

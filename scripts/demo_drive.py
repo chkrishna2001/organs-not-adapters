@@ -1,5 +1,6 @@
 """Drives a running demo server over its own web API, as a person would: waits for the core, teaches each task, then asks the
 organs their sample requests and some requests nothing was built for. Used to prove the demo end to end without a browser.
+It stands in for a user who says yes to every proposed build; the proposal is recorded.
 
     python scripts/demo_drive.py --base http://127.0.0.1:8000 --code <access code> --out runs/demo_drive
 """
@@ -76,7 +77,7 @@ def main() -> int:
     ap.add_argument("--out", default="runs/demo_drive")
     ap.add_argument("--tasks", default="dock_urgency,parcel_band,stock_note")
     ap.add_argument("--ready-minutes", type=float, default=40)
-    ap.add_argument("--build-minutes", type=float, default=80, help="the longest wait for one task (all its attempts)")
+    ap.add_argument("--build-minutes", type=float, default=80, help="the longest wait beyond the time of the approved plan")
     ap.add_argument("--own", default="", help="a task file typed into the page's own-task form (the person's task); built after --tasks")
     ap.add_argument("--no-queries", action="store_true", help="only build (the screening)")
     args = ap.parse_args()
@@ -123,9 +124,19 @@ def main() -> int:
                 c.call("/api/provide", {"kind": kind, "text": text})
             return not v["busy"] and len(c.events) > before
         v = wait(c, answer_core, args.build_minutes, name, say)
+        plan = v.get("plan")
+        if plan:
+            say(f"  proposed: {plan['size']:,} parameters, {plan['rows']:,} rows, {plan['minutes']:.0f} minutes; saying yes")
+            before = len(c.events)
+            r = c.call("/api/approve", {"id": plan["id"], "yes": True})
+            if "error" in r:
+                say(f"  refused: {r['error']}")
+                return 3
+            v = wait(c, answer_core, plan["minutes"] + args.build_minutes, name, say)
         passed = (any(o["name"].startswith("own_") for o in v["organs"]) and len(v["organs"]) > own_before if name == "own"
                   else any(o["name"] == name and o["attempt"] for o in v["organs"])) and list(c.events.values())[-1]["kind"] == "organ"
-        builds.append({"task": name, "passed": passed})
+        builds.append({"task": name, "passed": passed, "plan": plan, "checks": [e["title"] for e in c.events.values()
+                                                                               if e["kind"] == "check"]})
         say(f"{name}: {'organ registered' if passed else 'NO organ'}; gate attempts "
             f"{[e['title'] for e in c.events.values() if e['kind'] == 'gate'][-3:]}")
         (out / "drive.json").write_text(json.dumps({"builds": builds, "seconds": round(time.time() - t0)}), encoding="utf-8")

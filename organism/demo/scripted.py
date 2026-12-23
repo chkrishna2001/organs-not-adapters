@@ -1,12 +1,15 @@
 """A scripted stand-in for the core, for trying the page and proving the plumbing on a CPU (never a claim about a model).
 
-It sends the same steps for every task: look, ask the user for more examples and requests to refuse, build the training file,
+Before a build it says it cannot do the task itself, takes a registered organ only if it answered more than half of the
+task's requests, and proposes a fixed plan. For a build it sends the same steps for every task: look, ask the user for more examples and requests to refuse, build the training file,
 train, check, submit. Everything else in the chat (the sandbox, the training, the gate, the organ's answers) is the real code.
 Its card is the user's description and the example requests, and its routing says YES when the request shares a word of four letters with the card.
 """
 from __future__ import annotations
 
 import re
+
+from organism.agent import intake
 
 EXAMPLES, REFUSALS, EPOCHS, PARAMS = 1200, 300, 25, 1_000_000
 
@@ -25,6 +28,10 @@ def steps(examples: int = EXAMPLES, refusals: int = REFUSALS, epochs: int = EPOC
     ]
 
 
+PLAN = ("A scripted proposal: no model assessed this task.\nSIZE: 1000000\nROWS: 1500\n"
+        "SOURCE: the user's examples and refusals, and more asked from the user\nMINUTES: 30\nNEEDS: more answered examples")
+
+
 def words(text: str) -> set:
     return {w for w in re.findall(r"[a-z]{4,}", text.lower())}
 
@@ -35,6 +42,15 @@ class ScriptedCore:
         self._left = list(self.plan)
 
     def chat(self, messages, max_new_tokens, temperature):
+        asked = messages[0]["content"]
+        if intake.SELF_ASK in asked:
+            return "SELF: no"
+        if intake.ORGAN_ASK in asked:
+            found = re.findall(r"^ORGAN (\S+)$.*?exact answer to (\d+)", asked, re.M | re.S)
+            total = int(re.search(r"Run on (\d+) of this task", asked)[1])
+            return "ORGAN: " + next((name for name, right in found if int(right) * 2 > total), "none")
+        if intake.PLAN_ASK in asked:
+            return PLAN
         if len(messages) <= 2:                   # a new task starts: its script starts over
             self._left = list(self.plan)
         return self._left.pop(0) if self._left else "GIVEUP the script has no further step"
@@ -43,8 +59,9 @@ class ScriptedCore:
         return [self._one(p) for p in prompts]
 
     def _one(self, prompt: str) -> str:
-        if "Reply with one word: YES or NO." in prompt:
-            card = prompt.split("registered with this card:\n", 1)[1].split("\n\nA new request arrives:", 1)[0]
+        if "Reply with one word: YES or NO." in prompt:        # an organ's card, or a task the core does itself
+            card = re.split(r"registered with this card:\n|described by the user as:\n", prompt, maxsplit=1)[1]
+            card = card.split("\n\nA new request arrives:", 1)[0]
             request = prompt.split("A new request arrives:\n", 1)[1].split("\n\nIs this request", 1)[0]
             return "YES" if words(card) & words(request) else "NO"
         if "Write the organ's card" in prompt:

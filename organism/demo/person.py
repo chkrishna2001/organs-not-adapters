@@ -17,9 +17,7 @@ SEPARATOR = "=>"
 MIN_EXAMPLES = 1
 MIN_HELD_CORRECT = 3
 MIN_HELD_REFUSE = 3
-MAX_LINES = 500
 MAX_LINE_CHARS = 300
-MORE_WAIT_SECONDS = 240     # how long the core waits when it asks the person for more
 
 
 class SpecError(ValueError):
@@ -43,8 +41,6 @@ def parse_answered(text: str, what: str) -> list:
             raise SpecError(f"{what}, line {number}: this request is there twice")
         seen.add(request)
         rows.append((request, answer))
-    if len(rows) > MAX_LINES:
-        raise SpecError(f"{what}: at most {MAX_LINES} lines")
     return rows
 
 
@@ -58,8 +54,6 @@ def parse_requests(text: str, what: str) -> list:
             raise SpecError(f"{what}, line {number}: at most {MAX_LINE_CHARS} characters")
         if line not in rows:
             rows.append(line)
-    if len(rows) > MAX_LINES:
-        raise SpecError(f"{what}: at most {MAX_LINES} lines")
     return rows
 
 
@@ -105,9 +99,11 @@ class PersonUser:
         self.more, self.asking, self.no_more = more, False, set()
 
     def _take(self, kind: str, n: int) -> list:
-        out, pool = [], self.pool[kind]
+        """Up to n rows. The person is asked at most once per call: fewer than asked for is accepted as it is."""
+        out, pool, asked = [], self.pool[kind], False
         while len(out) < max(n, 0):
-            if not pool and self.asking and self.more and kind not in self.no_more:
+            if not pool and not asked and self.asking and self.more and kind not in self.no_more:
+                asked = True
                 self.counts["asked_the_person"] += 1
                 got = self.more(kind, n - len(out)) or []
                 if not got:
@@ -143,10 +139,10 @@ class PersonUser:
         return pick(self.held_correct, n_correct), pick(self.held_refuse, n_refuse)
 
 
-def wait_for(poll: Callable[[], object], check_stop: Callable[[], None], seconds: float = MORE_WAIT_SECONDS) -> object:
-    """Polls until `poll` returns something other than None, the time ends (returns None) or the person stops the job."""
-    end = time.time() + seconds
-    while time.time() < end:
+def wait_for(poll: Callable[[], object], check_stop: Callable[[], None], seconds: float = None) -> object:
+    """Polls until `poll` returns something other than None or the person stops the job (or `seconds`, if given, end)."""
+    end = None if seconds is None else time.time() + seconds
+    while end is None or time.time() < end:
         check_stop()
         got = poll()
         if got is not None:

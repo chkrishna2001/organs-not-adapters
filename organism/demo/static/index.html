@@ -57,6 +57,12 @@ section.chat{display:flex;flex-direction:column;min-height:0}
 .bar .fill{position:absolute;inset:0 auto 0 0;background:var(--accent)}
 .bar .need{position:absolute;top:0;bottom:0;width:2px;background:#000a}
 .registered{border:2px solid var(--accent);background:var(--accent2)}
+.plan{border:2px solid #d99a00;background:#fffaf0}
+.plan table{border-collapse:collapse;margin:6px 0;font-size:13.5px}
+.plan td{border-top:1px solid #eadcae;padding:3px 10px 3px 0;vertical-align:top}
+.plan .warn{color:var(--bad);font-weight:600}
+.plan button{margin-right:8px}
+.check{border-left:4px solid var(--accent)}
 .answer{border-color:var(--accent);background:#fff}
 .answer .big{font:600 20px var(--mono);margin:2px 0 6px;word-break:break-word}
 .refusal{border-color:#d9c9a0;background:#fffaf0}
@@ -81,21 +87,21 @@ input[type=text]{flex:1;font:inherit;padding:9px 12px;border:1px solid #cfcdc2;b
 </style>
 </head>
 <body>
-<div id="needtop">The core is waiting for your examples: click here to answer (it stops waiting after 4 minutes).</div>
+<div id="needtop">The core is waiting for your examples: click here to answer (it waits; press Stop to end the build).</div>
 <header>
   <h1>Organism: watch a frozen core build its own organs</h1>
-  <p>You give a task and some examples. The core writes its own scripts, trains a small model from scratch, and submits it to a gate. Then the organs it built answer your requests. A build has no time limit: press <b>Stop</b> to end it.</p>
+  <p>You give a task and some examples. If neither the core nor an organ can already do it, the core proposes a build; on your yes it writes its own scripts, trains a small model from scratch and submits it to a gate. Then the organs answer your requests. A build has no time limit: press <b>Stop</b> to end it.</p>
 </header>
 <div class="notice" id="notice"></div>
 <main>
 <aside>
-  <h2>Teach the core a task</h2>
+  <h2>Give the core a task</h2>
   <div id="tasks"></div>
-  <button id="all" class="ghost" disabled>Teach all three, one after another</button>
-  <p class="meta">These tasks were picked after seeing results: nine everyday tasks were each built several times with fresh seeds by this same core and loop, and these passed the gate most often (their record is on each card). If an attempt fails the core starts again with a fresh seed, up to a time limit; every attempt is shown. The held-out and must-refuse requests the gate uses stay in the server process; the core never sees them. This gate is the demo's, not the pre-registered evidence.</p>
+  <button id="all" class="ghost" disabled>Give it all three, one after another</button>
+  <p class="meta">These tasks were picked after seeing results: nine everyday tasks were each built several times with fresh seeds by this same core and loop, and these passed the gate most often (their record is on each card). For each task the core first checks whether it can do it itself, then whether an organ it built can; if neither, it proposes a build (size, rows, time, what it needs from you) and builds only when you say yes. The time you approve is the build's time. The held-out and must-refuse requests the gate uses stay in the server process; the core never sees them. This gate is the demo's, not the pre-registered evidence.</p>
   <h2>Or a task of your own</h2>
   <details id="own"><summary><b>Your own task</b> (untested: it can work or fail)</summary>
-    <p class="meta">Nothing was screened for this: the core has never been tried on your task, and it may fail. The same gate judges it, on requests that <b>you</b> give and the core never sees. <b>More examples work better, and they should cover every kind of case</b> (short and long, different wordings, odd cases). The organ learns the task only from your examples, so you need both kinds: <b>answered</b> examples and requests it must <b>refuse</b>. Answers must match exactly. A large paste is fine (up to 500 lines a box).</p>
+    <p class="meta">Nothing was screened for this: the core has never been tried on your task, and it may fail. The same gate judges it, on requests that <b>you</b> give and the core never sees. <b>More examples work better, and they should cover every kind of case</b> (short and long, different wordings, odd cases). The organ learns the task only from your examples, so you need both kinds: <b>answered</b> examples and requests it must <b>refuse</b>. Answers must match exactly. A large paste is fine.</p>
     <details id="gen"><summary class="meta"><b>Don't want to type them? Ask ChatGPT or Claude to write them</b></summary>
       <p class="meta">Describe your task below, press the button to copy a ready prompt and paste it into ChatGPT or Claude. It asks you about your rules, writes and checks the examples, then gives you a name, a description and four blocks: paste the blocks into boxes 1 to 4. <b>Read what it gives you before you paste</b>: the organ is trained on these lines and judged against the held-out ones, so a wrong answer in them makes the organ wrong or makes the gate reject a good organ.</p>
       <button type="button" id="o_copy" class="ghost">Copy the prompt for my task</button> <span class="meta" id="o_copied"></span>
@@ -108,9 +114,10 @@ input[type=text]{flex:1;font:inherit;padding:9px 12px;border:1px solid #cfcdc2;b
     <label class="meta">3. Held out for the gate, never shown to the core: more answered examples, <code>request => exact answer</code>. Different from box 1. About 30 are used.</label><textarea id="o_hc" rows="5"></textarea>
     <label class="meta">4. Held out for the gate: more requests that must be refused. Different from box 2. About 30 are used.</label><textarea id="o_hr" rows="5"></textarea>
     <p class="meta" id="o_warn" style="color:#8a5a00;background:#fff8e1;border-radius:8px;padding:6px 10px;display:none"></p>
-    <button id="o_go" disabled>Teach the core this task</button>
+    <button id="o_go" disabled>Give the core this task</button>
     <p class="meta" id="o_err" style="color:var(--bad)"></p>
   </details>
+  <div id="direct"></div>
   <h2>Organs it has built</h2>
   <div id="organs"><p class="meta">None yet. Nothing is stored in this demo: every organ is trained here, in this session.</p></div>
 </aside>
@@ -132,7 +139,7 @@ const span=s=>{s=Math.round(s);return s<60?s+' s':Math.floor(s/60)+' min '+s%60+
 let code=new URLSearchParams(location.hash.slice(1)).get('code')||sessionStorage.getItem('code')||'';
 if(!code){code=prompt('Access code (given with the link):')||'';}
 sessionStorage.setItem('code',code);history.replaceState(null,'',location.pathname);
-let ver=0,epoch='',busy='',ready=false,wantAll=[],organs=[],taskNames=[],need=null;
+let ver=0,epoch='',busy='',ready=false,wantAll=[],organs=[],direct=[],taskNames=[],need=null;
 const items=new Map();
 async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'x-code':code,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.statusText);return j;}
@@ -157,6 +164,16 @@ function render(ev){
     bar("the user's own examples answered exactly",s.first_right,s.first_n,.9);bar('new requests answered exactly',s.correct_right,s.correct_n,.8);bar('must-refuse requests refused',s.refused,s.refuse_n,.8);
     d.appendChild(el('div','meta','The black mark is the pass line. The core is told these three numbers and nothing else about the held-out requests.'));}
   else if(ev.kind==='organ'){d.classList.add('registered');t('Organ registered · '+ev.title.replace('Organ registered: ',''));d.appendChild(el('div','','Card the core wrote: '+ev.text));d.appendChild(el('div','meta',ev.params.toLocaleString()+' parameters, built from scratch in '+Math.round(ev.seconds/60*10)/10+' min. '+ev.gate));}
+  else if(ev.kind==='check'){t(ev.title);d.appendChild(el('div','',ev.text));
+    if(ev.reply){const k=el('details');k.appendChild(el('summary','','what the core said'));k.appendChild(el('pre','',ev.reply));d.appendChild(k);}}
+  else if(ev.kind==='plan'){t(ev.title);const p=ev.plan,tb=el('table');
+    [['Organ size',p.size.toLocaleString()+' parameters'],['Training rows',p.rows.toLocaleString()],['Where the rows come from',p.source],['Time, the core\u2019s estimate (not a limit)',Math.round(p.minutes)+' minutes'],['Needed from you',p.needs],['This machine',ev.facts]].forEach(r=>{const tr=el('tr');tr.appendChild(el('td','meta',r[0]));const c=el('td','',r[1]);c.style.whiteSpace='pre-line';tr.appendChild(c);tb.appendChild(tr)});d.appendChild(tb);
+    if(ev.warning)d.appendChild(el('div','warn',ev.warning));
+    if(ev.open){[['Yes, build it',true,''],['No',false,'ghost']].forEach(o=>{const b=el('button',o[2],o[0]);b.onclick=async()=>{try{await api('/api/approve',{id:ev.plan_id,yes:o[1]})}catch(x){alert(x.message)}};d.appendChild(b);});}
+    else d.appendChild(el('div','',ev.answer));
+    const k=el('details');k.appendChild(el('summary','','what the core said'));k.appendChild(el('pre','',ev.reply));d.appendChild(k);}
+  else if(ev.kind==='answer'&&ev.by_core){t('Answered by the core itself ('+ev.organ_title+' task)');d.appendChild(el('div','big',ev.title));d.appendChild(el('div','meta','No organ: the core said it does this task itself. No gate tested this.'));
+    const k=el('details');k.appendChild(el('summary','','how it was routed'));const p=el('div','route');ev.routes.forEach(r=>{const l=el('div');l.appendChild(el('span',r.takes?'y':'n',r.takes?'YES ':'NO  '));l.appendChild(document.createTextNode(r.organ+'  (core said: '+r.said+')'));p.appendChild(l);});k.appendChild(p);d.appendChild(k);}
   else if(ev.kind==='answer'||ev.kind==='refusal'){
     t(ev.kind==='answer'?'Answered by the '+ev.organ_title+' organ':'Refused');
     if(ev.kind==='answer'){d.appendChild(el('div','big',ev.title));d.appendChild(el('div','meta','organ confidence '+Math.round(ev.confidence*100)+'% (its own probability of the answer it wrote) · '+ev.params.toLocaleString()+' parameters · no 7B call to answer'));}
@@ -174,9 +191,11 @@ function drawChart(tr){const c=$('chart');if(!tr.points.length){c.style.display=
   line('train_loss','#9aa');line('val_loss','#2f5d50');g.fillStyle='#6b6a64';g.font='11px system-ui';g.fillText('loss, log scale: train (grey), validation (green)',6,11);}
 function sidebar(v){
   const t=$('tasks');if(!t.children.length&&v.tasks){taskNames=v.tasks.map(k=>k.name);v.tasks.forEach(k=>{const d=el('div','task');d.appendChild(el('b','',k.title));d.appendChild(el('small','',k.description));if(k.screening)d.appendChild(el('small','meta','Screening record: '+k.screening));
-    const b=el('button','','Teach the core this task');b.dataset.task=k.name;b.onclick=()=>build(k.name);d.appendChild(b);t.appendChild(d);});}
+    const b=el('button','','Give the core this task');b.dataset.task=k.name;b.onclick=()=>build(k.name);d.appendChild(b);t.appendChild(d);});}
   t.querySelectorAll('button').forEach(b=>b.disabled=!!busy||!v.ready);$('o_go').disabled=!!busy||!v.ready;
-  const was=need;need=v.need;$('need').style.display=need?'block':'none';$('needtop').style.display=need?'block':'none';if(need){$('need_t').textContent=need.text+' The core learns only from what you type here.';if(!was){$('need').scrollIntoView({block:'center'});$('need_x').focus();}}document.title=(need?'\u26a0 The core is asking you - ':'')+(document.title.replace(/^\u26a0 The core is asking you - /,''));$('all').disabled=!!busy||!v.ready;
+  const was=need;need=v.need;$('need').style.display=need?'block':'none';$('needtop').style.display=need?'block':'none';if(need){$('need_t').textContent=need.text+' The core learns only from what you type here; It waits until you answer; giving fewer than it asked for is fine.';if(!was){$('need').scrollIntoView({block:'center'});$('need_x').focus();}}document.title=(need?'\u26a0 The core is asking you - ':'')+(document.title.replace(/^\u26a0 The core is asking you - /,''));$('all').disabled=!!busy||!v.ready;
+  const dk=JSON.stringify(v.direct);if(dk!==JSON.stringify(direct)){direct=v.direct;const h=$('direct');h.replaceChildren();if(direct.length)h.appendChild(el('h2','','Tasks the core does itself'));
+    direct.forEach(x=>{const d=el('div','organ');d.appendChild(el('b','',x.title));d.appendChild(el('div','meta','No organ and no gate. In its own check it answered '+x.right+'/'+x.n+' and refused '+x.refused+'/'+x.n_refuse+'.'));const c=el('div','chips');(x.samples||[]).forEach(s=>{const k=el('span','chip',s);k.onclick=()=>{$('q').value=s;$('q').focus();};c.appendChild(k);});d.appendChild(c);h.appendChild(d);});}
   const o=$('organs');if(JSON.stringify(v.organs)!==JSON.stringify(organs)){organs=v.organs;o.replaceChildren();
     if(!organs.length)o.appendChild(el('p','meta','None yet. Nothing is stored in this demo: every organ is trained here, in this session.'));
     organs.forEach(x=>{const d=el('div','organ');d.appendChild(el('b','',x.title+(x.own?' (your own task, untested)':'')));const cd=el('div','card',x.card);cd.style.whiteSpace='pre-line';d.appendChild(cd);
@@ -211,8 +230,8 @@ async function tick(){
     $('spin').style.display=(busy||!v.ready)?'inline-block':'none';$('stop').style.display=busy?'inline-block':'none';$('stop').disabled=v.stopping;
     const tail=$('tail');if(v.tail.length){tail.style.display='block';tail.textContent=v.tail.slice(-10).join('\n');tail.scrollTop=tail.scrollHeight;}else tail.style.display='none';
     drawChart(v.train);sidebar(v);
-    $('send').disabled=!!busy||!v.ready||!organs.length;$('q').disabled=!!busy||!v.ready;
-    if(!busy&&ready&&wantAll.length){const n=wantAll.shift();build(n);}
+    $('send').disabled=!!busy||!v.ready||!(organs.length||direct.length);$('q').disabled=!!busy||!v.ready;
+    if(!busy&&ready&&!v.plan&&wantAll.length){const n=wantAll.shift();build(n);}
   }catch(e){$('phase').textContent='cannot reach the server';$('detail').textContent=e.message;}
 }
 setInterval(tick,1000);tick();
