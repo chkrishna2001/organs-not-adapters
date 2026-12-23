@@ -76,7 +76,7 @@ The listed tasks (dock_urgency, facility_queue, parcel_band) are the three that 
 | Modal, Llama 3.3 70B (4-bit) core, the three listed tasks | yes, one launch each (2026-12-22) | 3 of 3 built and registered; 11 of 12 chat requests right, 3 of 3 not-built requests refused |
 | Modal, same core, tasks of your own | yes, 4 runs (2026-12-22); **not working yet** | **0 of 4 passed**. The example files were written by an AI assistant, not independent data |
 | 4-bit Qwen2.5-7B core on one T4 (on Kaggle, standing in for Colab) | yes (2026-12-21 and 22) | fresh builds passed: dock_urgency 5 of 5, facility_queue 4 of 7, **parcel_band 1 of 9 (0 of 4 after the reply-reading fix)** |
-| The Colab notebook on Colab itself | **this build: no** | earlier builds were run by the author: one try with a task of their own failed, and a later one (reported 2026-12-23) got an organ working; neither run was recorded. The notebook uses the 7B, not Modal, and cannot hold the 70B |
+| The Colab notebook on Colab itself | **this build: no** | an earlier version run by the author built a working dock_urgency organ; a task of their own did not pass (reported by the author, not recorded). The notebook uses the 7B, not Modal, and cannot hold the 70B |
 | Hosted OpenAI-compatible API as the core | **no** | only a local fake server in the unit tests |
 
 - **Colab, any GPU:** open `notebooks/organism_colab_gpu.ipynb`. It downloads this repository (with a `GITHUB_TOKEN` Colab secret while the repository is private) and picks a core by GPU memory: 7B 4-bit from 14 GB, 14B 4-bit from 21 GB, Llama 70B 4-bit from 75 GB, or your choice. Only the 7B 4-bit has been run on the GPU size the notebook would use it on, and on Kaggle, not Colab. The table inside the notebook says what was run.
