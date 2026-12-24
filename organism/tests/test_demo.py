@@ -927,7 +927,7 @@ def test_the_public_notebooks_stay_on_the_basic_demo():
     books = Path(__file__).resolve().parents[2] / "notebooks"
     colab = json.loads((books / "organism_colab_gpu.ipynb").read_text(encoding="utf-8"))["cells"]
     source = "".join("".join(c["source"]) for c in colab if c["cell_type"] == "code")
-    assert 'REF = "demo-basic"' in source and '"--branch", REF, URL, ROOT' in source
+    assert 'REF = "demo-basic-2"' in source and '"--branch", REF, URL, ROOT' in source
     live = json.loads((books / "organism_live_demo.ipynb").read_text(encoding="utf-8"))["cells"]
     blob = "".join(live[1]["source"]).split('BUNDLE = "')[1].split('"')[0]
     files = json.loads(zlib.decompress(base64.b64decode(blob)))

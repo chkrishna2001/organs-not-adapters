@@ -1,6 +1,6 @@
 # PROJECT_STATE: organs-not-adapters
 
-Last updated 2026-12-24 by making the build proposal match what gets built.
+Last updated 2026-12-24 by fixing the basic demo's floors bug (tag `demo-basic-2`).
 
 ## Purpose & shape
 
@@ -10,7 +10,7 @@ Public code for "Organs, not adapters": a frozen LLM core builds small models (o
 
 - Paper code (tag `paper-snapshot`).
 - Live demo: server, page, Colab notebooks, Modal app.
-- The two Colab notebooks run the basic demo (three listed tasks and a task of your own, no self-check), from tag `demo-basic` (commit `0253393`). `main` carries the newer "what is missing?" flow.
+- The two Colab notebooks run the basic demo (three listed tasks and a task of your own, no self-check), from tag `demo-basic-2` (`demo-basic` plus the floors fix; `demo-basic` is commit `0253393`). `main` carries the newer "what is missing?" flow.
 
 ## In progress
 
@@ -22,7 +22,7 @@ Nothing in this repository's notes.
 
 ## Last session
 
-One run of `organism_whats_missing.ipynb` on a Colab T4 showed a proposal of size "1000" and 2,000 rows against a build of 58,912 parameters on 400 rows. Now the proposal shows the size the builder really makes (and the core is told the smallest it makes), and an organ that passes the gate but differs in size or rows from the proposal is registered only if the person accepts it. No size or row limit added; the demo holds no 1M-20M range (the builder's smallest is 58,912, the gate scores up to 300M). Tests: full suite 1402 passed, 15 skipped on Windows; the two sandbox build tests pass on Linux (one had been broken since the previous commit). Not run on a real core.
+A Colab T4 run of the basic demo showed `starter/gatecheck.py` in tag `demo-basic` refusing its documented `--floors -1.0,...`; the core repeated it until the attempt stopped as stuck. Branch `fix/demo-basic-floors` (tag `demo-basic-2`) is `demo-basic` plus that one fix and its test; the two basic notebooks point to it. `demo-basic` is unchanged. Push the tag together with or before `main`, or the Colab notebook cannot clone. Tests at the tag: 1370 passed, 18 skipped on Windows; on Linux the fixed script scores a real tiny organ and the two sandbox build tests pass. Not run on a GPU after the fix.
 
 ## Next task
 
