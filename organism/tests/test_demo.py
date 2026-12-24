@@ -587,3 +587,21 @@ def test_the_loop_never_tells_the_core_an_infinite_number_of_minutes():
     assert run.left_text(" min left", "no time limit") == "no time limit"
     run.deadline = time.time() + 600
     assert run.left_text(" min left", "no time limit").endswith(" min left")
+
+
+@pytest.mark.parametrize("floors", [["--floors", "-1.0,-0.5"], ["--floors", "-1.0", "-0.5"], ["--floors=-1.0,-0.5"],
+                                    ["--floors", "-1.0,", "-0.5"]])
+def test_gatecheck_reads_negative_floors_however_they_are_written(floors):
+    import argparse
+    import ast
+
+    source = (Path(__file__).resolve().parents[1] / "agent" / "starter" / "gatecheck.py").read_text(encoding="utf-8")
+    code = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == "join_floors")
+    scope: dict = {}
+    exec(compile(ast.Module([code], []), "gatecheck", "exec"), scope)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("organ")
+    ap.add_argument("--correct", default="")
+    ap.add_argument("--floors", default="")
+    got = ap.parse_args(scope["join_floors"](["organ", *floors, "--correct", "f.jsonl"]))
+    assert [float(x) for x in got.floors.split(",")] == [-1.0, -0.5] and got.correct == "f.jsonl"
