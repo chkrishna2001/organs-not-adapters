@@ -38,6 +38,7 @@ class Engine:
         self.state, self.core, self.out, self.jail_root, self.device = state, core, Path(out), Path(jail_root), device
         self.direct: dict = {}         # tasks the core said it does itself: name -> {description, examples, ...}
         self.pending: dict = None      # the proposed build waiting for the user's yes or no
+        self.offered: dict = None      # a task found already served, which the user may still ask to have built
         self._waited = 0.0             # seconds spent waiting for the person: not counted in the time a build took
         self.given = given or (GIVEN_EXAMPLES, GIVEN_REFUSALS, GIVEN_INPUTS)    # the volumes the evidence run measured
         self.lock, self.secret_files, self.secret_strings, self.check_core = lock, secret_files, secret_strings, check_core
@@ -90,6 +91,29 @@ class Engine:
                 return False
         self._close_plan("You said yes." if yes else "You said no. Nothing is built.")
         return True
+
+    def anyway(self, offer_id: str) -> bool:
+        """The core said it (or a registered organ) already does the task, and the person wants an organ all the same. The
+        core's answer stays as it was; it now proposes a build as for any other task. False when busy."""
+        offer = self.offered
+        if not offer or offer["id"] != offer_id:
+            raise ValueError("That choice is no longer open.")
+        if not self._spawn(f"planning the {self.title(offer['name'])} organ", lambda: self._propose(offer)):
+            return False
+        self._close_offer("You chose to build anyway.")
+        return True
+
+    def _offer(self, task: dict, event: str) -> None:
+        offer_id = uuid.uuid4().hex[:8]
+        with self.state.lock:
+            self.offered = {**task, "id": offer_id, "event": event}
+        self.state.update(event, offer_id=offer_id, open=True, answer="")
+
+    def _close_offer(self, answer: str) -> None:
+        with self.state.lock:
+            offer, self.offered = self.offered, None
+        if offer:
+            self.state.update(offer["event"], open=False, answer=answer)
 
     def _close_plan(self, answer: str) -> None:
         with self.state.lock:
@@ -157,6 +181,7 @@ class Engine:
         """The user's flow: the core itself, then the registered organs, then a plan for the user to accept or refuse."""
         st = self.state
         self._close_plan("Dropped: you gave another task.")
+        self._close_offer("")
         title, seed = self.title(name), f"demo-{uuid.uuid4().hex[:8]}"
         description, user, handed = self._task(name, seed)
         first, refusals, inputs = handed
@@ -170,10 +195,11 @@ class Engine:
                         "answers are attached (a stand-in user that draws from the task's generator); the core may ask for more.")
         st.emit("user", title, description, rows=[{"input": q, "output": a} for q, a in first[:tasks.SHOWN_ROWS]], attached=attached)
 
+        task = {"name": name, "seed": seed, "user": user, "handed": handed, "description": description}
         st.set_status("the core checks whether it can do this itself")
         me = intake.self_check(self.core, description, first, refusals)
         st.check_stop()
-        st.emit("check", "The core does this task itself: nothing is built" if me["can"] else "The core does not take this task on itself",
+        checked = st.emit("check", "The core does this task itself: nothing is built" if me["can"] else "The core does not take this task on itself",
                 f"Answering directly, it gave your exact answer to {me['right']} of {me['n']} requests held back from its examples "
                 f"and refused {me['refused']} of {me['n_refuse']} requests to refuse.", reply=me["reply"])
         if me["can"]:
@@ -182,6 +208,7 @@ class Engine:
             self.samples[name] = [q for q, _a in first[:3]]
             self._publish_organs()
             st.emit("system", "Ask it below", "The core answers these requests itself. No organ was trained and no gate tested this.")
+            self._offer(task, checked)
             return
 
         if self.store.organs:
@@ -192,15 +219,23 @@ class Engine:
             lines = "; ".join(f"{self.title(n)}: YES to {f['takes']}/{f['asked']} requests, exact answer on {f['right']}/{f['n']}"
                               for n, f in found["facts"].items())
             winner = found["organ"]
-            st.emit("check", f"A registered organ does this: {self.title(winner)}. Nothing is built" if winner
+            checked = st.emit("check", f"A registered organ does this: {self.title(winner)}. Nothing is built" if winner
                     else "No registered organ does this", f"{lines}.", reply=found["reply"])
             if winner:
                 st.emit("system", "Ask it below", f"The {self.title(winner)} organ passed the gate on its own task; it was not "
                         "tested by the gate again for this one.")
+                self._offer(task, checked)
                 return
         else:
             st.emit("check", "No organ is registered yet", "There is none to check.")
+        self._propose(task)
 
+    def _propose(self, task: dict) -> None:
+        """The core's proposal of a build, which waits for the person's yes or no."""
+        st = self.state
+        name, seed, user, handed, description = (task[k] for k in ("name", "seed", "user", "handed", "description"))
+        title = self.title(name)
+        first, refusals, inputs = handed
         st.set_status("the core is working out what a build would take")
         session_text, minutes_left = intake.session_facts()
         facts = f"{session.machine_facts(self.core)}\n{session_text}"
@@ -284,6 +319,7 @@ class Engine:
         (self.out / f"build_{name}_{seed}.json").write_text(json.dumps(summary, default=str), encoding="utf-8")
         if final.outcome != "PASSED":
             return False, summary
+        self.direct.pop(name, None)     # built on the person's word: from here the organ serves this task, not the core
         self._register(run, name, description, started, n)
         st.emit("system", "Proposed and used", f"Size {plan['size']:,} proposed, {used['size']:,} built; rows {plan['rows']:,} "
                 f"proposed, {used['rows']:,} in the last training; {plan['minutes']:.0f} minutes estimated, {used['minutes']} taken "

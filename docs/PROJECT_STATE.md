@@ -1,6 +1,6 @@
 # PROJECT_STATE: organs-not-adapters
 
-Last updated 2026-12-24 by pinning the public notebooks to the basic demo.
+Last updated 2026-12-24 by adding the "Build anyway" button to the check-then-propose flow.
 
 ## Purpose & shape
 
@@ -22,7 +22,7 @@ Nothing in this repository's notes.
 
 ## Last session
 
-Pinned `notebooks/organism_colab_gpu.ipynb` to `demo-basic` and restored `notebooks/organism_live_demo.ipynb` to that tag's version. `test_demo.py` and `test_modal_app.py` on `main`: 52 passed, 2 skipped. `test_demo.py` in a fresh clone of the tag: 30 passed, 2 skipped. No GPU run.
+Added "Build anyway" (`main` only, not the pinned notebooks): when the core says it or a registered organ already does the task, the person can still ask for a proposal; the core's reply and prompts are unchanged. Once such an organ passes, it serves the task instead of the core. Full suite on Windows: 1393 passed, 15 skipped. No GPU run of the button.
 
 ## Next task
 

@@ -113,6 +113,17 @@ def build_app(state: DemoState, engine_box: list, code: str, notice: str, offer:
             return refuse(str(exc))
         return {"ok": True} if done else refuse(f"Busy: {state.busy}. Wait for it, or press Stop.")
 
+    @app.post("/api/anyway")
+    async def anyway(request: Request):
+        form = await request.json()
+        if not engine_box:
+            return refuse("The core is still loading.")
+        try:
+            done = engine_box[0].anyway(str(form.get("id", "")))
+        except ValueError as exc:
+            return refuse(str(exc))
+        return {"ok": True} if done else refuse(f"Busy: {state.busy}. Wait for it, or press Stop.")
+
     @app.post("/api/provide")
     async def provide(request: Request):
         form = await request.json()

@@ -5,6 +5,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -363,6 +364,60 @@ def test_the_core_that_does_the_task_itself_builds_nothing_and_answers_it(tmp_pa
     _wait(engine, 120)
     last = engine.state.events[-1]
     assert (last["kind"], last["title"], last["by_core"]) == ("answer", "urgent", True)
+
+
+def test_the_person_can_build_anyway_and_the_cores_answer_stays(tmp_path):
+    core = _Core(self_says="yes", direct="urgent")
+    engine = _given(tmp_path, core)
+    check = [e for e in engine.state.events if e["kind"] == "check"][-1]
+    said, asked = check["reply"], list(core.seen)
+    assert check["open"] and check["title"].startswith("The core does this task itself")
+    with pytest.raises(ValueError):
+        engine.anyway("another")
+    assert engine.anyway(check["offer_id"])
+    _wait(engine, 120)
+    assert engine.state.plan and engine.pending["name"] == "dock_urgency" and not engine.offered
+    assert not check["open"] and check["answer"] and check["reply"] == said
+    assert core.seen[:len(asked)] == asked and sum(intake.PLAN_ASK in s for s in core.seen) == 1
+    with pytest.raises(ValueError):
+        engine.anyway(check["offer_id"])
+
+
+def test_an_organ_built_anyway_takes_over_from_the_core_only_once_it_passes(tmp_path, monkeypatch):
+    engine = _given(tmp_path, _Core(self_says="yes", direct="urgent"))
+    assert engine.anyway(engine.offered["id"])
+    _wait(engine, 120)
+
+    class Run:
+        def __init__(self, *a, **k):
+            self.last_train, self.outcome = [], "GIVEUP"
+
+        def prepare(self, **k):
+            pass
+
+        def run(self):
+            return SimpleNamespace(outcome=self.outcome, reason="r", attempts=[{"params": 1}], turns=[], asks=[])
+
+    import organism.demo.engine as engine_mod
+
+    jail = SimpleNamespace(kill_all=lambda: None, clear_shared_memory=lambda: None)
+    monkeypatch.setattr(engine_mod, "TaskRun", Run)
+    monkeypatch.setattr(engine_mod.jail_mod, "Jail", lambda root: jail)
+    monkeypatch.setattr(engine, "_register", lambda *a: None)
+    engine.out.mkdir(parents=True, exist_ok=True)
+    pending = engine.pending
+    first = (pending["seed"], pending["user"], pending["handed"])
+    assert not engine._attempt("dock_urgency", pending["plan"], 1, first)[0]
+    assert "dock_urgency" in engine.direct                  # a failed build leaves the core serving it
+    original = Run.__init__
+
+    def passed(self, *a, **k):
+        original(self)
+        self.outcome = "PASSED"
+
+    monkeypatch.setattr(Run, "__init__", passed)
+    assert engine._attempt("dock_urgency", pending["plan"], 2, first)[0]
+    assert "dock_urgency" not in engine.direct
 
 
 def test_an_organ_that_can_do_the_task_is_used_and_nothing_is_proposed(tmp_path, monkeypatch):
