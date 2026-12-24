@@ -123,6 +123,8 @@ def test_the_loop_end_to_end_with_a_scripted_core(tmp_path_factory):
     assert engine.build("dock_urgency")
     assert not engine.ask("hello")                       # busy: one job at a time
     _wait(engine)
+    assert engine.missing(engine.step["id"], "cannot")
+    _wait(engine)
     assert engine.decide(state.plan["id"], True)         # nothing is built before the yes
     _wait(engine)
     kinds = [e["kind"] for e in state.events]
@@ -321,23 +323,24 @@ def test_the_proposed_time_is_no_limit_and_only_a_stuck_run_is_started_again(tmp
 
 # ---------------------------------------------------------------- a task is given: self, organ, plan, yes or no
 class _Core(scripted.ScriptedCore):
-    """The scripted core with its three decisions set by the test."""
+    """The scripted core with what it says is missing, its organ verdict and its own answers set by the test."""
 
-    def __init__(self, self_says="no", organ_says="none", direct=""):
+    def __init__(self, missing="the priority rules", organ_says="none", direct="urgent"):
         super().__init__()
-        self.self_says, self.organ_says, self.direct, self.seen = self_says, organ_says, direct, []
+        self.missing, self.organ_says, self.direct, self.seen, self.prompts = missing, organ_says, direct, [], []
 
     def chat(self, messages, max_new_tokens, temperature):
         asked = messages[0]["content"]
         self.seen.append(asked)
-        if intake.SELF_ASK in asked:
-            return f"I compared the answers.\nSELF: {self.self_says}"
+        if intake.MISSING_ASK in asked:
+            return f"Rule: ...\nMISSING: {self.missing}"
         if intake.ORGAN_ASK in asked:
             return f"**ORGAN:** {self.organ_says}"
         return super().chat(messages, max_new_tokens, temperature)
 
     def _one(self, prompt):
         if prompt.startswith("You do this task for a user yourself"):
+            self.prompts.append(prompt)
             return self.direct
         return super()._one(prompt)
 
@@ -348,45 +351,148 @@ def _given(tmp_path, core, task="dock_urgency", organ=None):
     if organ:
         engine.store.add(organ)
     assert engine.build(task)
-    _wait(engine, 120)
-    assert not [e for e in engine.state.events if e["kind"] == "error"], engine.state.events[-1]
+    _done(engine)
     return engine
 
 
-def test_the_core_that_does_the_task_itself_builds_nothing_and_answers_it(tmp_path):
-    core = _Core(self_says="yes", direct="urgent")
-    engine = _given(tmp_path, core)
-    assert "dock_urgency" in engine.direct and engine.pending is None and engine.state.plan is None
-    assert not engine.store.organs and engine.state.direct[0]["name"] == "dock_urgency"
-    assert not any(intake.PLAN_ASK in s for s in core.seen)
-    sample = engine.samples["dock_urgency"][0]
-    assert engine.ask(sample)
+def _done(engine):
     _wait(engine, 120)
+    assert not [e for e in engine.state.events if e["kind"] == "error"], engine.state.events[-1]
+
+
+def _marked(engine, wrong):
+    """Answers "it does not matter" if asked what is missing, then marks the core's tries."""
+    if engine.step["kind"] == "missing":
+        assert engine.missing(engine.step["id"], "not_needed")
+        _done(engine)
+    assert engine.mark(engine.step["id"], wrong)
+    _done(engine)
+
+
+def test_the_core_reads_only_the_description_and_the_person_says_what_is_missing(tmp_path):
+    core = _Core()
+    engine = _given(tmp_path, core)
+    asked, = core.seen
+    assert intake.MISSING_ASK in asked and "request:" not in asked and "answer:" not in asked
+    event = engine.state.events[-1]
+    assert (event["kind"], event["text"], event["open"]) == ("missing", "the priority rules", True)
+    assert engine.state.step["kind"] == "missing" and not core.prompts and engine.pending is None
+    step = engine.state.step["id"]
+    for bad in (("another", "not_needed", ""), (step, "answer", "  "), (step, "perhaps", "")):
+        with pytest.raises(ValueError):
+            engine.missing(*bad)
+    with pytest.raises(ValueError):
+        engine.mark(step, [])
+    assert engine.missing(step, "answer", "urgent only when a truck waits")
+    _done(engine)
+    tries = engine.state.events[-1]
+    assert tries["kind"] == "tries" and len(tries["rows"]) == 5 and not event["open"]
+    assert len(core.prompts) == 5 and all("urgent only when a truck waits" in p for p in core.prompts)
+    assert not any("Some requests and the answers" in p for p in core.prompts)          # still no example
+    assert all(r["expected"] for r in tries["rows"])                                    # the stand-in knows these
+
+
+def test_nothing_marked_wrong_means_the_core_does_the_task_itself(tmp_path):
+    core = _Core(missing="nothing.")
+    engine = _given(tmp_path, core)
+    assert engine.step["kind"] == "tries"
+    with pytest.raises(ValueError):
+        engine.mark(engine.step["id"], [7])
+    _marked(engine, [])
+    assert "dock_urgency" in engine.direct and engine.pending is None and engine.step is None and engine.state.step is None
+    assert not engine.store.organs and engine.state.direct[0]["n"] == 5
+    assert not any(intake.PLAN_ASK in s for s in core.seen)
+    assert engine.ask(engine.samples["dock_urgency"][0])
+    _done(engine)
     last = engine.state.events[-1]
     assert (last["kind"], last["title"], last["by_core"]) == ("answer", "urgent", True)
 
 
-def test_the_person_can_build_anyway_and_the_cores_answer_stays(tmp_path):
-    core = _Core(self_says="yes", direct="urgent")
+@pytest.mark.parametrize("how", ["wrong_answer", "cannot_say"])
+def test_only_a_failure_brings_in_examples_and_a_proposal_which_a_no_drops(tmp_path, how):
+    core = _Core()
     engine = _given(tmp_path, core)
+    if how == "cannot_say":
+        assert engine.missing(engine.step["id"], "cannot")
+        _done(engine)
+        assert not core.prompts
+    else:
+        _marked(engine, [0])
+    plan = engine.state.plan
+    assert (plan["size"], plan["rows"], plan["minutes"]) == (1_000_000, 1500, 30) and plan["needs"]
+    event = engine.state.events[-1]
+    assert event["kind"] == "plan" and event["open"] and "GPU" in event["facts"] and not engine.direct
+    built = []
+    engine._attempt = lambda *a, **k: built.append(a)
+    with pytest.raises(ValueError):
+        engine.decide("another", True)
+    assert engine.decide(plan["id"], False)
+    assert not built and engine.pending is None and engine.state.plan is None and not engine.state.busy
+    assert not event["open"] and "Nothing is built" in event["answer"]
+
+
+def test_a_yes_builds_with_the_plan_and_the_examples_of_the_proposal(tmp_path):
+    engine = _given(tmp_path, _Core())
+    _marked(engine, [1])
+    handed, tried = engine.pending["handed"], [r["input"] for r in engine.state.events if r["kind"] == "tries" for r in r["rows"]]
+    built = []
+
+    def attempt(name, plan, n, first=None):
+        built.append((name, plan, first))
+        return True, {"outcome": "PASSED"}
+
+    engine._attempt = attempt
+    assert engine.decide(engine.state.plan["id"], True)
+    _wait(engine, 120)
+    (name, plan, first), = built
+    assert name == "dock_urgency" and plan["minutes"] == 30
+    assert first[2] == handed and engine.state.plan is None
+    held = {q for q, _a in first[1].held_out("s:attempt1", 30, 30)[0]}
+    assert not held & {q for q, _a in handed[0]} and not held & set(tried)
+
+
+def test_a_task_of_the_persons_own_is_asked_for_examples_only_when_needed(tmp_path):
+    from organism.demo import person
+
+    core = _Core(missing="nothing", direct="high")
+    engine = _watching_engine(tmp_path)
+    engine.core = core
+    task = person.make_task("Ticket priority", "Support emails come in. Say high, medium or low.", "a down\nb slow\nc typo")
+    assert engine.build_own(task)
+    _done(engine)
+    assert [r["input"] for r in engine.step["rows"]] == ["a down", "b slow", "c typo"]
+    assert all(not r["expected"] for r in engine.step["rows"])
+    _marked(engine, [2])
+    assert engine.step["kind"] == "examples" and engine.pending is None
+    form = {k: v for k, v in _form().items() if k not in ("title", "description")}
+    with pytest.raises(ValueError):
+        engine.examples(engine.step["id"], {**form, "held_correct": "a down => high\n" + form["held_correct"]})
+    assert engine.examples(engine.step["id"], form)
+    _done(engine)
+    assert engine.state.plan["task"] == "own_1" and engine.own["own_1"]["held_correct"] and engine.step is None
+
+
+def test_the_person_can_build_anyway_after_the_core_passed_their_check(tmp_path):
+    core = _Core()
+    engine = _given(tmp_path, core)
+    _marked(engine, [])
     check = [e for e in engine.state.events if e["kind"] == "check"][-1]
-    said, asked = check["reply"], list(core.seen)
     assert check["open"] and check["title"].startswith("The core does this task itself")
     with pytest.raises(ValueError):
         engine.anyway("another")
     assert engine.anyway(check["offer_id"])
-    _wait(engine, 120)
+    _done(engine)
     assert engine.state.plan and engine.pending["name"] == "dock_urgency" and not engine.offered
-    assert not check["open"] and check["answer"] and check["reply"] == said
-    assert core.seen[:len(asked)] == asked and sum(intake.PLAN_ASK in s for s in core.seen) == 1
+    assert not check["open"] and check["answer"] and sum(intake.PLAN_ASK in s for s in core.seen) == 1
     with pytest.raises(ValueError):
         engine.anyway(check["offer_id"])
 
 
 def test_an_organ_built_anyway_takes_over_from_the_core_only_once_it_passes(tmp_path, monkeypatch):
-    engine = _given(tmp_path, _Core(self_says="yes", direct="urgent"))
+    engine = _given(tmp_path, _Core())
+    _marked(engine, [])
     assert engine.anyway(engine.offered["id"])
-    _wait(engine, 120)
+    _done(engine)
 
     class Run:
         def __init__(self, *a, **k):
@@ -421,7 +527,6 @@ def test_an_organ_built_anyway_takes_over_from_the_core_only_once_it_passes(tmp_
 
 
 def test_an_organ_that_can_do_the_task_is_used_and_nothing_is_proposed(tmp_path, monkeypatch):
-    task = tasks.task("dock_urgency")
     truth = {}
     import organism.demo.engine as engine_mod
 
@@ -438,47 +543,13 @@ def test_an_organ_that_can_do_the_task_is_used_and_nothing_is_proposed(tmp_path,
     core = _Core(organ_says="dock_urgency")
     organ = _tiny_organ("dock_urgency", "x", "a dock card")
     engine = _given(tmp_path, core, organ=organ)
+    _marked(engine, [0])
     check = [e for e in engine.state.events if e["kind"] == "check"][-1]
     assert check["title"].startswith("A registered organ does this: Dock urgency") and "exact answer on 30/30" in check["text"]
     asked = next(s for s in core.seen if intake.ORGAN_ASK in s)
     assert "a dock card" in asked and "exact answer to 30" in asked                      # the evidence reaches the core
     assert engine.pending is None and (organ.answered, organ.refused) == (0, 0)          # a check is not served traffic
-    assert task and not any(intake.PLAN_ASK in s for s in core.seen)
-
-
-def test_with_no_way_to_do_it_the_core_proposes_and_a_no_builds_nothing(tmp_path):
-    engine = _given(tmp_path, _Core())
-    plan = engine.state.plan
-    assert (plan["size"], plan["rows"], plan["minutes"]) == (1_000_000, 1500, 30) and plan["needs"]
-    event = engine.state.events[-1]
-    assert event["kind"] == "plan" and event["open"] and "GPU" in event["facts"]
-    built = []
-    engine._attempt = lambda *a, **k: built.append(a)
-    with pytest.raises(ValueError):
-        engine.decide("another", True)
-    assert engine.decide(plan["id"], False)
-    assert not built and engine.pending is None and engine.state.plan is None and not engine.state.busy
-    assert not event["open"] and "Nothing is built" in event["answer"]
-    with pytest.raises(ValueError):
-        engine.decide(plan["id"], True)
-
-
-def test_a_yes_builds_with_the_plan_and_the_examples_of_the_proposal(tmp_path):
-    engine = _given(tmp_path, _Core())
-    handed = engine.pending["handed"]
-    built = []
-
-    def attempt(name, plan, n, first=None):
-        built.append((name, plan, first))
-        return True, {"outcome": "PASSED"}
-
-    engine._attempt = attempt
-    assert engine.decide(engine.state.plan["id"], True)
-    _wait(engine, 120)
-    (name, plan, first), = built
-    assert name == "dock_urgency" and plan["minutes"] == 30
-    assert first[2] == handed and engine.state.plan is None
-    assert not {q for q, _a in first[1].held_out("s:attempt1", 30, 30)[0]} & {q for q, _a in handed[0]}
+    assert not any(intake.PLAN_ASK in s for s in core.seen)
 
 
 def test_the_core_is_shown_what_repeats_as_a_fact():
@@ -567,11 +638,20 @@ def test_the_server_takes_the_persons_task_and_what_the_core_asked_for():
     engine = FakeEngine()
     client, _ = _client([engine])
     h = {"x-code": "right-code"}
-    assert client.post("/api/own", json=_form(), headers=h).json() == {"ok": True} and engine.specs[0]["title"] == "Ticket priority"
-    assert "At least 1" in client.post("/api/own", json=_form(examples=""), headers=h).json()["error"]
+    start = {"title": "Ticket priority", "description": _form()["description"], "requests": "a\nb\nc"}
+    assert client.post("/api/own", json=start, headers=h).json() == {"ok": True} and engine.specs[0]["title"] == "Ticket priority"
+    assert "At least 3" in client.post("/api/own", json={**start, "requests": "a"}, headers=h).json()["error"]
     assert client.post("/api/provide", json={"kind": "examples", "text": "q => a"}, headers=h).json() == {"ok": True}
     assert client.post("/api/provide", json={"kind": "refusals", "text": "q"}, headers=h).status_code == 400
-    assert client.post("/api/own", json=_form(), headers={"x-code": "wrong"}).status_code == 401
+    assert client.post("/api/own", json=start, headers={"x-code": "wrong"}).status_code == 401
+    engine.missing = lambda step, choice, text: True
+    engine.mark = lambda step, wrong: False
+    from organism.demo import person
+
+    engine.examples = lambda step, form: (_ for _ in ()).throw(person.SpecError("box 1"))
+    assert client.post("/api/missing", json={"id": "s", "choice": "not_needed"}, headers=h).json() == {"ok": True}
+    assert "Busy" in client.post("/api/mark", json={"id": "s", "wrong": []}, headers=h).json()["error"]
+    assert client.post("/api/examples", json={"id": "s"}, headers=h).json()["error"] == "box 1"
 
 
 def test_a_plan_is_read_from_the_cores_lines_and_an_unclear_one_goes_back_to_it():
@@ -657,7 +737,11 @@ def test_a_task_of_the_persons_own_fails_honestly_with_the_gate_score_and_regist
     engine = Engine(state, scripted.ScriptedCore(plan), work / "out", work / "jail", "cpu",
                     lock=[str(repo), str(work / "out"), "/root"])
     assert engine.prepare(), [e["text"] for e in state.events]
-    assert engine.build_own(person.make_spec(**_form()))
+    assert engine.build_own(person.make_task("Ticket priority", _form()["description"], "x one\ny two\nz three"))
+    _wait(engine)
+    assert engine.missing(engine.step["id"], "cannot")
+    _wait(engine)
+    assert engine.examples(engine.step["id"], {k: v for k, v in _form().items() if k not in ("title", "description")})
     _wait(engine)
     assert engine.decide(state.plan["id"], True)
     _wait(engine)
@@ -760,6 +844,20 @@ def test_the_public_notebooks_stay_on_the_basic_demo():
     blob = "".join(live[1]["source"]).split('BUNDLE = "')[1].split('"')[0]
     files = json.loads(zlib.decompress(base64.b64decode(blob)))
     assert "organism/demo/engine.py" in files and "organism/agent/intake.py" not in files
+
+
+def test_the_whats_missing_notebook_runs_main_and_says_it_is_untried():
+    import ast
+    import json
+
+    nb = json.loads((Path(__file__).resolve().parents[2] / "notebooks" / "organism_whats_missing.ipynb").read_text(encoding="utf-8"))
+    cells = ["".join(c["source"]) for c in nb["cells"]]
+    code = "\n".join(c for c, cell in zip(cells, nb["cells"]) if cell["cell_type"] == "code")
+    for c, cell in zip(cells, nb["cells"]):
+        if cell["cell_type"] == "code":
+            ast.parse(c)
+    assert "demo-basic" not in code and "organism.demo.launch" in code and "HF_TOKEN" not in code
+    assert "have not been run with a real core" in cells[0]
 
 
 def test_the_example_prompt_is_on_the_page_and_its_format_parses():

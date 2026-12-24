@@ -17,6 +17,7 @@ SEPARATOR = "=>"
 MIN_EXAMPLES = 1
 MIN_HELD_CORRECT = 3
 MIN_HELD_REFUSE = 3
+MIN_TRIES = 3             # requests (no answers) the core tries before any example is asked for
 MAX_LINE_CHARS = 300
 
 
@@ -57,8 +58,7 @@ def parse_requests(text: str, what: str) -> list:
     return rows
 
 
-def make_spec(title: str, description: str, examples: str, refusals: str, held_correct: str, held_refuse: str) -> dict:
-    """The person's form, checked. Raises SpecError with what to fix."""
+def _named(title: str, description: str) -> tuple:
     title, description = str(title).strip()[:60], str(description).strip()
     if not title:
         raise SpecError("Give the task a short name.")
@@ -66,6 +66,21 @@ def make_spec(title: str, description: str, examples: str, refusals: str, held_c
         raise SpecError("Describe the task in a sentence or two, as you would to a colleague.")
     if len(description) > 1500:
         raise SpecError("The description is at most 1500 characters.")
+    return title, description
+
+
+def make_task(title: str, description: str, requests: str) -> dict:
+    """What a person gives at the start: a name, a description and a few requests without answers."""
+    title, description = _named(title, description)
+    rows = parse_requests(requests, "Requests to try")
+    if len(rows) < MIN_TRIES:
+        raise SpecError(f"At least {MIN_TRIES} requests to try are needed; you gave {len(rows)}.")
+    return {"title": title, "description": description, "requests": rows}
+
+
+def make_spec(title: str, description: str, examples: str, refusals: str, held_correct: str, held_refuse: str) -> dict:
+    """The person's form, checked. Raises SpecError with what to fix."""
+    title, description = _named(title, description)
     spec = {"title": title, "description": description,
             "examples": parse_answered(examples, "Examples for the core"),
             "refusals": parse_requests(refusals, "Requests to refuse that the core may see"),

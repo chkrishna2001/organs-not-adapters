@@ -1,8 +1,9 @@
-"""What happens when the user gives a task, before anything is built . The core decides each
+"""What happens when the user gives a task, before anything is built. The core decides each
 step; code gathers the evidence, reads the reply and carries it out:
 
-1. can the core do the task itself?  Evidence: how many held-back requests it answers and refuses directly.
-2. can a registered organ do it?     Evidence: each organ's card, the YES/NO routing and its answers on the user's examples.
+1. what does the task not say?  The core reads the description alone and names what is missing; the person answers or says
+   it does not matter. The core then answers a few real requests and the person marks the wrong ones (organism/demo/engine.py).
+2. if that fails: can a registered organ do it?  Evidence: each organ's card, the YES/NO routing and its answers on the examples.
 3. if not: the core proposes size, rows and their source, time and what it needs; the user says yes or no.
 
 No size, row count or time is set here. The time is the core's estimate, not a limit: nothing is stopped at it. Physical facts (GPU memory, the session's time) are shown to the core.
@@ -26,7 +27,7 @@ PLAN_TOKENS = 1500
 READ_TRIES = 3         # a reply that cannot be read is returned to the core with the reason, this many times in all
 KAGGLE_SESSION_HOURS = 12.0
 
-SELF_ASK = "End your reply with one line: SELF: yes (you answer this task's requests yourself) or SELF: no."
+MISSING_ASK = "End your reply with one line: MISSING: <what you need that the task does not say, in a few words> or MISSING: nothing."
 ORGAN_ASK = "End your reply with one line: ORGAN: <the organ's name> (it does this task) or ORGAN: none."
 PLAN_ASK = """End your reply with these five lines, each on one line:
 SIZE: <parameters of the organ, one number>
@@ -38,13 +39,16 @@ NEEDS: <what you need from the user, or nothing>"""
 ANSWER_PROMPT = """You do this task for a user yourself. The user described it as:
 {description}
 
-Some requests and the answers the user gave:
-{examples}
-
-A new request arrives:
+{examples}A new request arrives:
 {request}
 
 Reply with only the answer, in the same form as the user's answers. If the request is not one of this task (unrelated, incomplete, or asking for something else), reply with exactly REFUSE."""
+
+# the question measured in the development test of 2026-12-24: it named every missing piece, and also flagged 2 of 5 complete tasks
+MISSING_PROMPT = """A user gave you this task:
+{description}
+
+No examples have been given. Before doing it, write down the rule you would follow to get the exact answer this user expects. Then list anything you had to assume because the task does not say it. {ask}"""
 
 
 class Unreadable(RuntimeError):
@@ -73,7 +77,8 @@ def split_examples(examples: list) -> tuple:
 
 def answer_directly(core, description: str, examples: list, requests: list) -> list:
     """The core's own answers, one per request."""
-    prompts = [ANSWER_PROMPT.format(description=description, examples=worked(examples), request=q) for q in requests]
+    shown = f"Some requests and the answers the user gave:\n{worked(examples)}\n\n" if examples else ""
+    prompts = [ANSWER_PROMPT.format(description=description, examples=shown, request=q) for q in requests]
     if not prompts:
         return []
     return [r.strip() for r in core.generate_many(prompts, temperature=0.0, max_new_tokens=gate.MAX_ANSWER_TOKENS)]
@@ -100,39 +105,15 @@ def _last(reply: str, key: str) -> str:
     return found[-1]
 
 
-# ------------------------------------------------------------ 1. can the core do it itself
-def self_check(core, description: str, examples: list, refusals: list) -> dict:
-    shown, held = split_examples(examples)
-    refuse = list(refusals)[:CHECKED]
-    got = answer_directly(core, description, shown, [q for q, _a in held] + refuse)
-    right = sum(g == a for g, (_q, a) in zip(got, held))
-    refused = sum(g == gate.DEFAULT_REFUSAL for g in got[len(held):])
-    misses = [f"request: {q}\nyou answered: {g[:200]}\nthe user's answer: {a}" for g, (q, a) in zip(got, held) if g != a][:3]
-    prompt = f"""A user gave you this task:
-{description}
+# ------------------------------------------------------------ 1. what does the task not say
+def missing_check(core, description: str) -> dict:
+    """What the core says the description leaves out ("" for nothing). No example is shown."""
+    def read(reply: str) -> str:
+        said = _last(reply, "MISSING").strip("<>. ")
+        return "" if said.lower().startswith("nothing") else said
 
-Some requests and the user's answers:
-{worked(shown)}
-
-You can answer such requests yourself, or a small model (an "organ") can be trained from scratch to do the task, which takes time and examples from the user.
-
-Measured just now, with you answering directly from the description and the examples above:
-- {len(held)} requests held back from those examples: you gave the user's exact answer to {right}.
-- {len(refuse)} requests the user says must be refused: you refused {refused}.
-""" + ("Some you missed:\n" + "\n".join(misses) + "\n" if misses else "") + f"""
-If you do the task yourself, nothing is trained and nothing is tested further.
-Can you do this task yourself? {SELF_ASK}"""
-
-    def read(reply: str) -> bool:
-        said = _last(reply, "SELF").lower()
-        word = re.match(r"(yes|no)\b", said)
-        if not word:
-            raise ValueError(f"the line 'SELF: {said[:60]}' says neither yes nor no")
-        return word.group(1) == "yes"
-
-    can, reply = _ask(core, prompt, read, DECISION_TOKENS)
-    return {"can": can, "right": right, "n": len(held), "refused": refused, "n_refuse": len(refuse), "reply": reply,
-            "shown": shown}
+    missing, reply = _ask(core, MISSING_PROMPT.format(description=description, ask=MISSING_ASK), read, DECISION_TOKENS)
+    return {"missing": missing, "reply": reply}
 
 
 # ------------------------------------------------------------ 2. can a registered organ do it

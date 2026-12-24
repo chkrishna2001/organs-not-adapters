@@ -30,13 +30,16 @@ from organism.demo.state import DemoState, Stopped
 
 EPOCH_LINE = re.compile(r"^epoch (\d+)/(\d+) train_loss ([\d.]+) val_loss ([\d.]+) best ([\d.]+)")
 WORKED_EXAMPLES = 8            # request/answer pairs in an organ's card and in the routing question
+TRIES = 5                      # requests the core answers for the person to check; one wrong answer means examples are needed
 
 
 class Engine:
     def __init__(self, state: DemoState, core, out: Path, jail_root: Path, device: str, lock=(), secret_files=(),
                  secret_strings=(), check_core=lambda: None, given: tuple = None):
         self.state, self.core, self.out, self.jail_root, self.device = state, core, Path(out), Path(jail_root), device
-        self.direct: dict = {}         # tasks the core said it does itself: name -> {description, examples, ...}
+        self.step: dict = None         # what the flow is waiting for from the person: the missing piece, marks or examples
+        self.added: dict = {}          # name -> what the person added when the core said something was missing
+        self.direct: dict = {}         # tasks the core does itself: name -> {description, examples, ...}
         self.pending: dict = None      # the proposed build waiting for the user's yes or no
         self.offered: dict = None      # a task found already served, which the user may still ask to have built
         self._waited = 0.0             # seconds spent waiting for the person: not counted in the time a build took
@@ -75,10 +78,79 @@ class Engine:
         return self._spawn(f"looking at the {name} task", lambda: self._consider(name))
 
     def build_own(self, spec: dict) -> bool:
-        """A task the person typed (`person.make_spec`): untested, may fail. The same steps as the listed tasks."""
+        """A task the person typed (`person.make_task`): untested, may fail. The same steps as the listed tasks."""
         name = f"own_{len(self.own) + 1}"
         self.own[name] = spec
         return self._spawn(f"looking at your own task: {spec['title']}", lambda: self._consider(name))
+
+    # ------------------------------------------------------------ the person's answers to the three questions
+    def _waiting_for(self, kind: str, step_id: str) -> dict:
+        step = self.step
+        if not step or step["id"] != step_id or step["kind"] != kind:
+            raise ValueError("That question is no longer open.")
+        return step
+
+    def missing(self, step_id: str, choice: str, text: str = "") -> bool:
+        """About what the core says is missing: "answer" (in words), "not_needed", or "cannot" say it in words."""
+        step = self._waiting_for("missing", step_id)
+        task, text = step["task"], str(text).strip()[:500]
+        if choice not in ("answer", "not_needed", "cannot") or (choice == "answer" and not text):
+            raise ValueError("Answer in a sentence, say it does not matter, or say you cannot put it into words.")
+        if choice == "answer":
+            self.added[task["name"]] = text
+        job = ((lambda: self._need_examples(task, "You could not put the missing piece into words."))
+               if choice == "cannot" else (lambda: self._try(task)))
+        said = {"answer": f"You said: {text}", "not_needed": "You said it does not matter.",
+                "cannot": "You said you can only show it."}[choice]
+        return self._answered(said, f"working on the {self.title(task['name'])} task", job)
+
+    def mark(self, step_id: str, wrong: list) -> bool:
+        """Which of the core's answers to the tried requests are wrong. None wrong: the core does the task itself."""
+        step = self._waiting_for("tries", step_id)
+        task, rows = step["task"], step["rows"]
+        if not all(isinstance(i, int) and 0 <= i < len(rows) for i in wrong):
+            raise ValueError("Mark answers from the list.")
+        wrong = sorted(set(wrong))
+        job = ((lambda: self._need_examples(task, f"You marked {len(wrong)} of {len(rows)} answers wrong."))
+               if wrong else (lambda: self._serve_directly(task, rows)))
+        said = f"You marked {len(wrong)} of {len(rows)} wrong." if wrong else "You marked none wrong."
+        return self._answered(said, f"working on the {self.title(task['name'])} task", job)
+
+    def examples(self, step_id: str, form: dict) -> bool:
+        """The four boxes of a task of the person's own, given only once the core needs them."""
+        task = self._waiting_for("examples", step_id)["task"]
+        name, own = task["name"], self.own[task["name"]]
+        spec = person.make_spec(own["title"], own["description"], *(form.get(k, "") for k in
+                                ("examples", "refusals", "held_correct", "held_refuse")))
+        seen = set(task["tried"])
+        if seen & ({q for q, _a in spec["held_correct"]} | set(spec["held_refuse"])):
+            raise person.SpecError("A held-out request is one the core has already tried. Held-out requests must be new to it.")
+        def job() -> None:
+            self.own[name] = {**own, **spec}
+            self._with_examples(task)
+
+        return self._answered("You gave the examples.", f"looking at your examples for {own['title']}", job)
+
+    def _answered(self, said: str, what: str, job) -> bool:
+        """Starts the next job and closes the question first, inside it: the job may open the next question."""
+        def closing_first() -> None:
+            self._close_step(said)
+            job()
+
+        return self._spawn(what, closing_first)
+
+    def _wait_for(self, kind: str, task: dict, event: str, **extra) -> None:
+        step_id = uuid.uuid4().hex[:8]
+        with self.state.lock:
+            self.step = {"id": step_id, "kind": kind, "task": task, "event": event, **extra}
+            self.state.step = {"id": step_id, "kind": kind, "task": task["name"]}
+        self.state.update(event, step_id=step_id, open=True, answer="")
+
+    def _close_step(self, answer: str) -> None:
+        with self.state.lock:
+            step, self.step, self.state.step = self.step, None, None
+        if step:
+            self.state.update(step["event"], open=False, answer=answer)
 
     def decide(self, plan_id: str, yes: bool) -> bool:
         """The user's answer to the proposed build. False when the engine is busy with something else."""
@@ -93,15 +165,18 @@ class Engine:
         return True
 
     def anyway(self, offer_id: str) -> bool:
-        """The core said it (or a registered organ) already does the task, and the person wants an organ all the same. The
-        core's answer stays as it was; it now proposes a build as for any other task. False when busy."""
+        """The core (or a registered organ) already does the task, and the person wants an organ all the same. False when busy."""
         offer = self.offered
         if not offer or offer["id"] != offer_id:
             raise ValueError("That choice is no longer open.")
-        if not self._spawn(f"planning the {self.title(offer['name'])} organ", lambda: self._propose(offer)):
-            return False
-        self._close_offer("You chose to build anyway.")
-        return True
+        task = {k: v for k, v in offer.items() if k not in ("id", "event")}
+        job = ((lambda: self._propose(task)) if task.get("handed") else
+               (lambda: self._need_examples(task, "You chose to build anyway.", look_for_organs=False)))
+        def closing_first() -> None:
+            self._close_offer("You chose to build anyway.")
+            job()
+
+        return self._spawn(f"planning the {self.title(task['name'])} organ", closing_first)
 
     def _offer(self, task: dict, event: str) -> None:
         offer_id = uuid.uuid4().hex[:8]
@@ -169,72 +244,107 @@ class Engine:
         return True
 
     # ------------------------------------------------------------ before anything is built
-    def _task(self, name: str, seed: str) -> tuple:
-        """(description, the task's user, what that user hands over at the start)."""
+    def description_of(self, name: str) -> str:
+        """The task as the person gave it, with what they added when the core asked."""
+        base = self.own[name]["description"] if name in self.own else tasks.description(name)
+        return base + (f"\nThe user added: {self.added[name]}" if name in self.added else "")
+
+    def _user(self, name: str, seed: str):
         own = self.own.get(name)
-        description = own["description"] if own else tasks.description(name)
-        user = person.PersonUser(own, self._ask_person) if own else SimulatedUser(tasks.task(name), seed)
+        return person.PersonUser(own, self._ask_person) if own else SimulatedUser(tasks.task(name), seed)
+
+    def _hand_over(self, user) -> tuple:
         n_examples, n_refusals, n_inputs = self.given
-        return description, user, (user.examples(n_examples), user.refusals(n_refusals), user.inputs(n_inputs))
+        return user.examples(n_examples), user.refusals(n_refusals), user.inputs(n_inputs)
 
     def _consider(self, name: str) -> None:
-        """The user's flow: the core itself, then the registered organs, then a plan for the user to accept or refuse."""
+        """The person's flow starts with the description alone: the core says what it does not say."""
         st = self.state
         self._close_plan("Dropped: you gave another task.")
         self._close_offer("")
-        title, seed = self.title(name), f"demo-{uuid.uuid4().hex[:8]}"
-        description, user, handed = self._task(name, seed)
-        first, refusals, inputs = handed
-        own = self.own.get(name)
-        if own:
-            attached = (f"{len(first)} answered examples and {len(refusals)} requests to refuse, typed by you, are attached. The "
-                        f"core may ask you for more while it builds. {len(own['held_correct'])} answered and "
-                        f"{len(own['held_refuse'])} must-refuse requests you typed are held back for the gate; the core never sees them.")
-        else:
-            attached = (f"{len(first)} answered examples, {len(refusals)} requests to refuse and {len(inputs)} requests without "
-                        "answers are attached (a stand-in user that draws from the task's generator); the core may ask for more.")
-        st.emit("user", title, description, rows=[{"input": q, "output": a} for q, a in first[:tasks.SHOWN_ROWS]], attached=attached)
-
-        task = {"name": name, "seed": seed, "user": user, "handed": handed, "description": description}
-        st.set_status("the core checks whether it can do this itself")
-        me = intake.self_check(self.core, description, first, refusals)
+        self._close_step("Dropped: you gave another task.")
+        self.added.pop(name, None)
+        task = {"name": name, "seed": f"demo-{uuid.uuid4().hex[:8]}", "user": None, "handed": None, "tried": []}
+        st.emit("user", self.title(name), self.description_of(name), attached="No examples are attached: the core reads only this.")
+        st.set_status("the core reads the task for what it does not say")
+        found = intake.missing_check(self.core, self.description_of(name))
         st.check_stop()
-        checked = st.emit("check", "The core does this task itself: nothing is built" if me["can"] else "The core does not take this task on itself",
-                f"Answering directly, it gave your exact answer to {me['right']} of {me['n']} requests held back from its examples "
-                f"and refused {me['refused']} of {me['n_refuse']} requests to refuse.", reply=me["reply"])
-        if me["can"]:
-            self.direct[name] = {"title": title, "description": description, "examples": me["shown"], "right": me["right"],
-                                 "n": me["n"], "refused": me["refused"], "n_refuse": me["n_refuse"]}
-            self.samples[name] = [q for q, _a in first[:3]]
-            self._publish_organs()
-            st.emit("system", "Ask it below", "The core answers these requests itself. No organ was trained and no gate tested this.")
-            self._offer(task, checked)
+        if found["missing"]:
+            event = st.emit("missing", "The core says something is missing", found["missing"], reply=found["reply"])
+            self._wait_for("missing", task, event)
             return
+        st.emit("check", "The core says nothing is missing", "You check its answers next.", reply=found["reply"])
+        self._try(task)
 
-        if self.store.organs:
+    def _try(self, task: dict) -> None:
+        """The core answers a few real requests from the description; the person says which are wrong."""
+        st, name = self.state, task["name"]
+        st.set_status("the core answers a few requests")
+        if name in self.own:
+            requests, truth = self.own[name]["requests"][:TRIES], {}
+        else:
+            task["user"] = task["user"] or self._user(name, task["seed"])
+            requests = task["user"].inputs(TRIES)        # a stand-in for the person: it also knows the right answers
+            truth = task["user"].truth
+        got = intake.answer_directly(self.core, self.description_of(name), [], requests)
+        st.check_stop()
+        task["tried"] = list(requests)
+        rows = [{"input": q, "output": a, "expected": truth.get(q, "")} for q, a in zip(requests, got)]
+        event = st.emit("tries", "Mark the answers that are wrong", "", rows=rows)
+        self._wait_for("tries", task, event, rows=rows)
+
+    def _serve_directly(self, task: dict, rows: list) -> None:
+        name = task["name"]
+        self.direct[name] = {"title": self.title(name), "description": self.description_of(name),
+                             "examples": [(r["input"], r["output"]) for r in rows], "n": len(rows)}
+        self.samples[name] = [r["input"] for r in rows[:3]]
+        self._publish_organs()
+        event = self.state.emit("check", "The core does this task itself: nothing is built",
+                                "Ask it below. You checked its answers; no organ was trained and no gate tested this.")
+        self._offer(task, event)
+
+    def _need_examples(self, task: dict, why: str, look_for_organs: bool = True) -> None:
+        """Only now are examples asked for. A listed task's stand-in hands them over; a person types them."""
+        task["look_for_organs"] = look_for_organs
+        name = task["name"]
+        if name in self.own and "examples" not in self.own[name]:
+            event = self.state.emit("examples", "Now the examples", f"{why} Fill in the four boxes on the left; "
+                                    "the core then proposes an organ, and nothing is built without your yes.")
+            self._wait_for("examples", task, event)
+            return
+        self.state.emit("system", "Examples are needed", why)
+        self._with_examples(task)
+
+    def _with_examples(self, task: dict) -> None:
+        """Examples in hand: a registered organ that already does the task, else the core's proposal."""
+        st, name = self.state, task["name"]
+        if task["user"] is None or name in self.own:
+            task["user"] = self._user(name, task["seed"])
+        task["handed"] = first, refusals, inputs = self._hand_over(task["user"])
+        who = "typed by you" if name in self.own else "from a stand-in user that draws from the task's generator"
+        st.emit("system", "The examples", f"{len(first)} answered, {len(refusals)} to refuse, {len(inputs)} without answers, {who}.")
+        if task.get("look_for_organs", True) and self.store.organs:
             st.set_status("the core checks the registered organs")
-            found = intake.organ_check(self.core, description, first, self.store.organs,
+            found = intake.organ_check(self.core, self.description_of(name), first, self.store.organs,
                                        lambda core, q: self.store.route(core, q), self.device)
             st.check_stop()
             lines = "; ".join(f"{self.title(n)}: YES to {f['takes']}/{f['asked']} requests, exact answer on {f['right']}/{f['n']}"
                               for n, f in found["facts"].items())
             winner = found["organ"]
-            checked = st.emit("check", f"A registered organ does this: {self.title(winner)}. Nothing is built" if winner
-                    else "No registered organ does this", f"{lines}.", reply=found["reply"])
+            event = st.emit("check", f"A registered organ does this: {self.title(winner)}. Nothing is built" if winner
+                            else "No registered organ does this", f"{lines}.", reply=found["reply"])
             if winner:
                 st.emit("system", "Ask it below", f"The {self.title(winner)} organ passed the gate on its own task; it was not "
                         "tested by the gate again for this one.")
-                self._offer(task, checked)
+                self._offer(task, event)
                 return
-        else:
-            st.emit("check", "No organ is registered yet", "There is none to check.")
         self._propose(task)
 
     def _propose(self, task: dict) -> None:
         """The core's proposal of a build, which waits for the person's yes or no."""
         st = self.state
-        name, seed, user, handed, description = (task[k] for k in ("name", "seed", "user", "handed", "description"))
-        title = self.title(name)
+        name, seed, user, handed = (task[k] for k in ("name", "seed", "user", "handed"))
+        title, description = self.title(name), self.description_of(name)
         first, refusals, inputs = handed
         st.set_status("the core is working out what a build would take")
         session_text, minutes_left = intake.session_facts()
@@ -290,10 +400,11 @@ class Engine:
         st = self.state
         if first:
             seed, user, handed = first
-            description = self.own[name]["description"] if name in self.own else tasks.description(name)
         else:
             seed = f"demo-{uuid.uuid4().hex[:8]}"
-            description, user, handed = self._task(name, seed)
+            user = self._user(name, seed)
+            handed = self._hand_over(user)
+        description = self.description_of(name)
         jail = self._jail = jail_mod.Jail(self.jail_root)
         run = TaskRun(self.core, jail, user, name, description, seed, self.out / "runs",
                       math.inf, session.machine_facts(self.core), self.device,
@@ -346,8 +457,8 @@ class Engine:
 
     def _publish_organs(self) -> None:
         with self.state.lock:
-            self.state.direct = [{"name": n, "title": d["title"], "right": d["right"], "n": d["n"], "refused": d["refused"],
-                                  "n_refuse": d["n_refuse"], "samples": self.samples.get(n, [])} for n, d in self.direct.items()]
+            self.state.direct = [{"name": n, "title": d["title"], "n": d["n"],
+                                  "samples": self.samples.get(n, [])} for n, d in self.direct.items()]
             self.state.organs = [{"name": o.name, "title": self.title(o.name), "own": o.name in self.own, "card": o.card, "params": o.params,
                                   "seconds": round(o.seconds), "attempt": o.attempt, "answered": o.answered, "refused": o.refused,
                                   "samples": self.samples.get(o.name, []),

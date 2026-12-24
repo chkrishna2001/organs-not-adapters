@@ -34,6 +34,7 @@ class DemoState:
         self.organs: list[dict] = []         # what the side panel lists
         self.need: dict = None               # what the core is asking the person for right now (a task of their own), or None
         self.plan: dict = None               # the proposed build waiting for the user's yes or no, or None
+        self.step: dict = None               # what the flow is waiting for before a build (missing piece, marks, examples)
         self.direct: list[dict] = []         # tasks the core does itself, for the side panel
         self._last_echo = ("", 0.0)
 
@@ -110,5 +111,5 @@ class DemoState:
             return {"epoch": self.epoch, "ver": self.ver, "events": [e for e in self.events if e["ver"] > since],
                     "status": {**self.status, "elapsed": time.time() - self.status["since"]}, "busy": self.busy, "job_seconds": time.time() - self.began if self.busy else 0,
                     "tail": list(self.tail), "organs": self.organs, "stopping": self.stop_requested, "need": self.need,
-                    "plan": self.plan, "direct": self.direct,
+                    "plan": self.plan, "direct": self.direct, "step": self.step,
                     "train": {"run": self.train_run, "points": self.train}}

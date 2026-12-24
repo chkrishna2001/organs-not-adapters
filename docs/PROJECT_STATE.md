@@ -1,6 +1,6 @@
 # PROJECT_STATE: organs-not-adapters
 
-Last updated 2026-12-24 by adding the "Build anyway" button to the check-then-propose flow.
+Last updated 2026-12-24 by building the "what is missing?" flow and its notebook.
 
 ## Purpose & shape
 
@@ -10,7 +10,7 @@ Public code for "Organs, not adapters": a frozen LLM core builds small models (o
 
 - Paper code (tag `paper-snapshot`).
 - Live demo: server, page, Colab notebooks, Modal app.
-- The two Colab notebooks run the basic demo (three listed tasks and a task of your own, no self-check), from tag `demo-basic` (commit `0253393`). `main` carries the newer check-then-propose flow.
+- The two Colab notebooks run the basic demo (three listed tasks and a task of your own, no self-check), from tag `demo-basic` (commit `0253393`). `main` carries the newer "what is missing?" flow.
 
 ## In progress
 
@@ -22,7 +22,7 @@ Nothing in this repository's notes.
 
 ## Last session
 
-Added "Build anyway" (`main` only, not the pinned notebooks): when the core says it or a registered organ already does the task, the person can still ask for a proposal; the core's reply and prompts are unchanged. Once such an organ passes, it serves the task instead of the core. Full suite on Windows: 1393 passed, 15 skipped. No GPU run of the button.
+On `main`, the self-check is replaced: the core reads the description alone and names what is missing, the person answers, the core answers 5 requests, the person marks wrong ones; only then examples, an organ check and a proposal. New `notebooks/organism_whats_missing.ipynb`. Full suite on Windows: 1397 passed, 15 skipped; the page clicked through with a scripted core. Not run with a real core. Code fixes the number of requests (5), that one wrong answer means examples, and the order of the steps.
 
 ## Next task
 

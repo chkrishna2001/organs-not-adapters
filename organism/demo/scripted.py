@@ -1,6 +1,6 @@
 """A scripted stand-in for the core, for trying the page and proving the plumbing on a CPU (never a claim about a model).
 
-Before a build it says it cannot do the task itself, takes a registered organ only if it answered more than half of the
+Before a build it says something is missing from the task, takes a registered organ only if it answered more than half of the
 task's requests, and proposes a fixed plan. For a build it sends the same steps for every task: look, ask the user for more examples and requests to refuse, build the training file,
 train, check, submit. Everything else in the chat (the sandbox, the training, the gate, the organ's answers) is the real code.
 Its card is the user's description and the example requests, and its routing says YES when the request shares a word of four letters with the card.
@@ -43,8 +43,8 @@ class ScriptedCore:
 
     def chat(self, messages, max_new_tokens, temperature):
         asked = messages[0]["content"]
-        if intake.SELF_ASK in asked:
-            return "SELF: no"
+        if intake.MISSING_ASK in asked:
+            return "MISSING: the rules behind the answers"
         if intake.ORGAN_ASK in asked:
             found = re.findall(r"^ORGAN (\S+)$.*?exact answer to (\d+)", asked, re.M | re.S)
             total = int(re.search(r"Run on (\d+) of this task", asked)[1])

@@ -95,10 +95,33 @@ def build_app(state: DemoState, engine_box: list, code: str, notice: str, offer:
         if not engine_box:
             return refuse("The core is still loading.")
         try:
-            spec = person.make_spec(*(form.get(k, "") for k in ("title", "description", "examples", "refusals", "held_correct", "held_refuse")))
+            spec = person.make_task(*(form.get(k, "") for k in ("title", "description", "requests")))
         except person.SpecError as exc:
             return refuse(str(exc))
         return {"ok": True} if engine_box[0].build_own(spec) else refuse(f"Busy: {state.busy}. Wait for it, or press Stop.")
+
+    async def reply(request: Request, act):
+        """A person's answer to a question of the flow."""
+        form = await request.json()
+        if not engine_box:
+            return refuse("The core is still loading.")
+        try:
+            done = act(engine_box[0], form)
+        except ValueError as exc:            # SpecError is one
+            return refuse(str(exc))
+        return {"ok": True} if done else refuse(f"Busy: {state.busy}. Wait for it, or press Stop.")
+
+    @app.post("/api/missing")
+    async def missing(request: Request):
+        return await reply(request, lambda e, f: e.missing(str(f.get("id", "")), str(f.get("choice", "")), str(f.get("text", ""))))
+
+    @app.post("/api/mark")
+    async def mark(request: Request):
+        return await reply(request, lambda e, f: e.mark(str(f.get("id", "")), list(f.get("wrong") or [])))
+
+    @app.post("/api/examples")
+    async def examples(request: Request):
+        return await reply(request, lambda e, f: e.examples(str(f.get("id", "")), f))
 
     @app.post("/api/approve")
     async def approve(request: Request):
@@ -229,7 +252,7 @@ def main() -> int:
         if not engine.prepare():
             raise RuntimeError("the sandbox or its tools failed their check; no organ is built without them (see above)")
         box.append(engine)
-        state.emit("system", "Ready", "Give the core a task. It checks whether it or an organ can already do it; if not, it proposes a build and waits for your yes.")
+        state.emit("system", "Ready", "Give the core a task. It says what the task leaves out and answers a few requests for you to check; only if that fails does it ask for examples and propose a build.")
         state.set_status("ready")
         while True:
             time.sleep(3600)
