@@ -689,20 +689,35 @@ def test_the_colab_notebook_offers_every_core_and_holds_no_token():
     assert not re.search(r"gh[pousr]_[A-Za-z0-9]{20}|github_pat_", "".join(code))
 
 
-def test_the_example_prompt_is_on_the_page_and_in_both_notebooks_and_its_format_parses():
+def test_the_public_notebooks_stay_on_the_basic_demo():
+    """Posts link these two files on main, so main's later code must not reach them: one clones a fixed tag, the other carries the
+    tagged code inside itself. Rebuilding it from main would put the newer flow in front of visitors."""
+    import base64
+    import json
+    import zlib
+    from pathlib import Path
+
+    books = Path(__file__).resolve().parents[2] / "notebooks"
+    colab = json.loads((books / "organism_colab_gpu.ipynb").read_text(encoding="utf-8"))["cells"]
+    source = "".join("".join(c["source"]) for c in colab if c["cell_type"] == "code")
+    assert 'REF = "demo-basic"' in source and '"--branch", REF, URL, ROOT' in source
+    live = json.loads((books / "organism_live_demo.ipynb").read_text(encoding="utf-8"))["cells"]
+    blob = "".join(live[1]["source"]).split('BUNDLE = "')[1].split('"')[0]
+    files = json.loads(zlib.decompress(base64.b64decode(blob)))
+    assert "organism/demo/engine.py" in files and "organism/agent/intake.py" not in files
+
+
+def test_the_example_prompt_is_on_the_page_and_its_format_parses():
     import json
     from pathlib import Path
 
-    from organism.demo import notebook, person, server
+    from organism.demo import person, server
 
     root = Path(__file__).resolve().parents[2]
     prompt = (root / "organism" / "demo" / "static" / "example_prompt.txt").read_text(encoding="utf-8")
     assert "{TASK}" in prompt and "`" * 3 not in prompt and "request => exact answer" in prompt
     page = server.page()
     assert "__EXAMPLE_PROMPT__" not in page and json.dumps(prompt.splitlines()[0])[1:-1] in page
-    for name in ("organism_colab_gpu.ipynb", "organism_live_demo.ipynb"):
-        cells = json.loads((root / "notebooks" / name).read_text(encoding="utf-8"))["cells"]
-        assert notebook.prompt_markdown() in ["".join(c["source"]) for c in cells if c["cell_type"] == "markdown"], name
     # the four blocks in the shape the prompt asks for, read by the page's own parser
     spec = person.make_spec(
         "Sample task", "Say which of two labels a short message gets.",
