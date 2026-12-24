@@ -10,6 +10,7 @@ No size, row count or time is set here. The time is the core's estimate, not a l
 from __future__ import annotations
 
 import ast
+import os
 import re
 import sys
 import time
@@ -178,8 +179,14 @@ Does one of them do this task? If none does, you go on to propose building one. 
 
 
 # ------------------------------------------------------------ 3. the plan
-def session_facts(uptime_file: str = "/proc/uptime", kaggle: str = None, colab: str = None) -> tuple:
-    """(what is known about how long this machine lasts, minutes left or None when that is not known)."""
+def session_facts(uptime_file: str = "/proc/uptime", kaggle: str = None, colab: str = None, env: dict = None) -> tuple:
+    """(what is known about how long this machine lasts, minutes left or None when that is not known).
+
+    The host's own environment variables decide first: Colab has a /kaggle folder too, so a folder alone does not say which
+    host this is."""
+    env = os.environ if env is None else env
+    on_kaggle = "KAGGLE_KERNEL_RUN_TYPE" in env
+    on_colab = not on_kaggle and "COLAB_RELEASE_TAG" in env
     linux = sys.platform.startswith("linux")      # the notebook hosts; elsewhere a folder of the same name means nothing
     kaggle = kaggle or ("/kaggle" if linux else "/no-such-folder")
     colab = colab or ("/content" if linux else "/no-such-folder")
@@ -187,11 +194,11 @@ def session_facts(uptime_file: str = "/proc/uptime", kaggle: str = None, colab: 
         hours = float(Path(uptime_file).read_text().split()[0]) / 3600
     except (OSError, ValueError, IndexError):
         hours = time.process_time() / 3600
-    if Path(kaggle).is_dir():
+    if on_kaggle or (not on_colab and Path(kaggle).is_dir()):
         left = max(0.0, KAGGLE_SESSION_HOURS - hours)
         return (f"This is a Kaggle session. Kaggle ends one after {KAGGLE_SESSION_HOURS:.0f} hours; this machine has been up "
                 f"{hours:.1f} h, so about {left:.1f} h are left. The account's weekly GPU quota cannot be read from here.", left * 60)
-    if Path(colab).is_dir():
+    if on_colab or Path(colab).is_dir():
         return (f"This is a Colab session, up {hours:.1f} h. Colab ends sessions at a time it does not state, and the GPU quota "
                 "cannot be read from here.", None)
     return "How long this machine stays up, and any GPU quota, are not known to this program.", None

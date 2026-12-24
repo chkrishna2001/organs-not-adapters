@@ -544,9 +544,14 @@ def test_a_plan_is_read_from_the_cores_lines_and_an_unclear_one_goes_back_to_it(
 def test_the_session_time_left_is_a_fact_where_it_is_known(tmp_path):
     (tmp_path / "uptime").write_text("7200.0 1.0")
     (tmp_path / "kaggle").mkdir()
-    text, left = intake.session_facts(str(tmp_path / "uptime"), str(tmp_path / "kaggle"), str(tmp_path / "none"))
+    up, kag, none = str(tmp_path / "uptime"), str(tmp_path / "kaggle"), str(tmp_path / "none")
+    text, left = intake.session_facts(up, kag, none, env={})
     assert left == 600 and "10.0 h are left" in text
-    assert intake.session_facts(str(tmp_path / "uptime"), str(tmp_path / "none"), str(tmp_path / "none"))[1] is None
+    assert intake.session_facts(up, none, none, env={})[1] is None
+    # Colab has a /kaggle folder too: its own variable decides
+    text, left = intake.session_facts(up, kag, none, env={"COLAB_RELEASE_TAG": "x"})
+    assert left is None and "Colab session" in text and "Kaggle" not in text
+    assert intake.session_facts(up, none, none, env={"KAGGLE_KERNEL_RUN_TYPE": "Batch", "COLAB_RELEASE_TAG": "x"})[1] == 600
     assert "1,000" in intake.measured_facts()
 
 
