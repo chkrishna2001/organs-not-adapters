@@ -119,6 +119,19 @@ def build_app(state: DemoState, engine_box: list, code: str, notice: str, offer:
     async def mark(request: Request):
         return await reply(request, lambda e, f: e.mark(str(f.get("id", "")), list(f.get("wrong") or [])))
 
+    @app.post("/api/keep")
+    async def keep(request: Request):
+        form = await request.json()
+        if not engine_box:
+            return refuse("The core is still loading.")
+        if not isinstance(form.get("yes"), bool):
+            return refuse("Say yes or no.")
+        try:
+            engine_box[0].keep(str(form.get("id", "")), form["yes"])
+        except ValueError as exc:
+            return refuse(str(exc))
+        return {"ok": True}
+
     @app.post("/api/examples")
     async def examples(request: Request):
         return await reply(request, lambda e, f: e.examples(str(f.get("id", "")), f))

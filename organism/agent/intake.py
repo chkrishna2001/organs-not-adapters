@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 from organism.agent import gate
+from organism.organs.sizing import config_for_params, count_params
 
 # fixed by the harness, none of them a limit on what the core may propose
 SHOWN = 8              # worked examples in a prompt that answers or routes a request
@@ -242,6 +243,18 @@ Assess how complex the task is, then propose the build. The user reads your prop
     return {**plan, "reply": reply}
 
 
+def built_size(params: int) -> int:
+    """The number of parameters the organ builder (train.py --params) really makes for a size that is asked for."""
+    return count_params(config_for_params(params))
+
+
+def builder_facts() -> str:
+    return (f"The organ builder (train.py --params) makes no organ smaller than {built_size(1):,} parameters: a size you name "
+            "is built as the nearest one it can make.")
+
+
 def plan_text(plan: dict) -> str:
-    return (f"organ size: {plan['size']:,} parameters\ntraining rows: {plan['rows']:,}\nwhere they come from: {plan['source']}\n"
+    made = built_size(plan["size"])
+    note = "" if made == plan["size"] else f" (the builder makes {made:,} for that)"
+    return (f"organ size: {plan['size']:,} parameters{note}\ntraining rows: {plan['rows']:,}\nwhere they come from: {plan['source']}\n"
             f"your estimate of the time for the whole build: {plan['minutes']:.0f} minutes (not a limit)\nneeded from the user: {plan['needs']}")

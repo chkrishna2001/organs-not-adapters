@@ -1,6 +1,6 @@
 # PROJECT_STATE: organs-not-adapters
 
-Last updated 2026-12-24 by building the "what is missing?" flow and its notebook.
+Last updated 2026-12-24 by making the build proposal match what gets built.
 
 ## Purpose & shape
 
@@ -22,7 +22,7 @@ Nothing in this repository's notes.
 
 ## Last session
 
-On `main`, the self-check is replaced: the core reads the description alone and names what is missing, the person answers, the core answers 5 requests, the person marks wrong ones; only then examples, an organ check and a proposal. New `notebooks/organism_whats_missing.ipynb`. Full suite on Windows: 1397 passed, 15 skipped; the page clicked through with a scripted core. Not run with a real core. Code fixes the number of requests (5), that one wrong answer means examples, and the order of the steps.
+One run of `organism_whats_missing.ipynb` on a Colab T4 showed a proposal of size "1000" and 2,000 rows against a build of 58,912 parameters on 400 rows. Now the proposal shows the size the builder really makes (and the core is told the smallest it makes), and an organ that passes the gate but differs in size or rows from the proposal is registered only if the person accepts it. No size or row limit added; the demo holds no 1M-20M range (the builder's smallest is 58,912, the gate scores up to 300M). Tests: full suite 1402 passed, 15 skipped on Windows; the two sandbox build tests pass on Linux (one had been broken since the previous commit). Not run on a real core.
 
 ## Next task
 

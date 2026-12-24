@@ -109,6 +109,16 @@ def _wait(engine, seconds=900):
     assert not engine.state.busy, "the job did not finish"
 
 
+def _wait_keeping(engine, seconds=900):
+    """Waits for a build, saying "use it" if the finished organ differs from the proposal."""
+    end = time.time() + seconds
+    while engine.state.busy and time.time() < end:
+        if engine.step and engine.step["kind"] == "differs" and not engine.step["said"]:
+            engine.keep(engine.step["id"], True)
+        time.sleep(0.5)
+    assert not engine.state.busy, "the job did not finish"
+
+
 @needs_jail
 def test_the_loop_end_to_end_with_a_scripted_core(tmp_path_factory):
     from organism.demo.engine import Engine
@@ -121,12 +131,12 @@ def test_the_loop_end_to_end_with_a_scripted_core(tmp_path_factory):
                     lock=[str(repo), str(work / "out"), "/root"])
     assert engine.prepare(), [e["text"] for e in state.events]
     assert engine.build("dock_urgency")
-    assert not engine.ask("hello")                       # busy: one job at a time
     _wait(engine)
     assert engine.missing(engine.step["id"], "cannot")
     _wait(engine)
     assert engine.decide(state.plan["id"], True)         # nothing is built before the yes
-    _wait(engine)
+    assert not engine.ask("hello")                       # busy: one job at a time
+    _wait_keeping(engine)
     kinds = [e["kind"] for e in state.events]
     assert "gate" in kinds and "ask" in kinds and state.train_run >= 1
     organ_events = [e for e in state.events if e["kind"] == "organ"]
@@ -419,7 +429,7 @@ def test_only_a_failure_brings_in_examples_and_a_proposal_which_a_no_drops(tmp_p
     else:
         _marked(engine, [0])
     plan = engine.state.plan
-    assert (plan["size"], plan["rows"], plan["minutes"]) == (1_000_000, 1500, 30) and plan["needs"]
+    assert (plan["size"], plan["rows"], plan["minutes"]) == (intake.built_size(1_000_000), 1500, 30) and plan["needs"]
     event = engine.state.events[-1]
     assert event["kind"] == "plan" and event["open"] and "GPU" in event["facts"] and not engine.direct
     built = []
@@ -494,15 +504,17 @@ def test_an_organ_built_anyway_takes_over_from_the_core_only_once_it_passes(tmp_
     assert engine.anyway(engine.offered["id"])
     _done(engine)
 
+    made = engine.pending["plan"]["size"]
+
     class Run:
         def __init__(self, *a, **k):
-            self.last_train, self.outcome = [], "GIVEUP"
+            self.last_train, self.outcome = [("f", engine.pending["plan"]["rows"])], "GIVEUP"
 
         def prepare(self, **k):
             pass
 
         def run(self):
-            return SimpleNamespace(outcome=self.outcome, reason="r", attempts=[{"params": 1}], turns=[], asks=[])
+            return SimpleNamespace(outcome=self.outcome, reason="r", attempts=[{"params": intake.built_size(made)}], turns=[], asks=[])
 
     import organism.demo.engine as engine_mod
 
@@ -524,6 +536,82 @@ def test_an_organ_built_anyway_takes_over_from_the_core_only_once_it_passes(tmp_
     monkeypatch.setattr(Run, "__init__", passed)
     assert engine._attempt("dock_urgency", pending["plan"], 2, first)[0]
     assert "dock_urgency" not in engine.direct
+
+
+def test_the_proposal_shows_the_size_that_will_be_made_and_the_core_is_told(tmp_path):
+    from organism.organs.sizing import config_for_params, count_params
+
+    class Tiny(_Core):
+        def chat(self, messages, max_new_tokens, temperature):
+            asked = messages[0]["content"]
+            if intake.PLAN_ASK in asked:
+                self.seen.append(asked)
+                return "SIZE: 1000\nROWS: 2000\nSOURCE: s\nMINUTES: 5\nNEEDS: nothing"
+            return super().chat(messages, max_new_tokens, temperature)
+
+    core = Tiny()
+    engine = _given(tmp_path, core)
+    _marked(engine, [0])
+    made = count_params(config_for_params(1000))
+    assert made > 1000
+    assert (engine.state.plan["size"], engine.state.plan["asked_size"]) == (made, 1000)
+    assert engine.pending["plan"]["size"] == 1000                        # the core's own number is kept, not replaced
+    asked = next(x for x in core.seen if intake.PLAN_ASK in x)
+    assert f"no organ smaller than {intake.built_size(1):,} parameters" in asked
+    assert f"1,000 parameters (the builder makes {made:,} for that)" in intake.plan_text(engine.pending["plan"])
+
+
+@pytest.mark.parametrize("answer", [True, False, "stop", "same"])
+def test_an_organ_that_differs_from_the_proposal_is_used_only_on_the_persons_word(tmp_path, monkeypatch, answer):
+    engine = _given(tmp_path, _Core())
+    _marked(engine, [])
+    assert engine.anyway(engine.offered["id"])
+    _done(engine)
+    pending = engine.pending
+    plan = pending["plan"]
+    size = intake.built_size(plan["size"]) + (0 if answer == "same" else 1)
+    rows = plan["rows"] - (0 if answer == "same" else 1100)
+
+    class Run:
+        def __init__(self, *a, **k):
+            self.last_train = [("data/train.jsonl", rows)]
+
+        def prepare(self, **k):
+            pass
+
+        def run(self):
+            return SimpleNamespace(outcome="PASSED", reason="r", attempts=[{"params": size}], turns=[], asks=[])
+
+    import organism.demo.engine as engine_mod
+
+    registered = []
+    monkeypatch.setattr(engine_mod, "TaskRun", Run)
+    monkeypatch.setattr(engine_mod.jail_mod, "Jail", lambda root: SimpleNamespace(kill_all=lambda: None, clear_shared_memory=lambda: None))
+    monkeypatch.setattr(engine, "_register", lambda *a: registered.append(a))
+    engine.out.mkdir(parents=True, exist_ok=True)
+    out = []
+    first = (pending["seed"], pending["user"], pending["handed"])
+    assert engine._spawn("building", lambda: out.append(engine._attempt("dock_urgency", plan, 1, first)))
+    if answer != "same":
+        for _ in range(600):
+            if engine.state.step:
+                break
+            time.sleep(0.05)
+        event = engine.state.events[-1]
+        assert event["kind"] == "differs" and event["open"] and not registered and "dock_urgency" in engine.direct
+        assert f"{size:,}" in event["text"] and f"{plan['rows']:,}" in event["text"] and f"{rows:,}" in event["text"]
+        with pytest.raises(ValueError):
+            engine.keep("another", True)
+        if answer == "stop":
+            engine.stop()
+        else:
+            engine.keep(engine.state.step["id"], answer)
+    _wait(engine, 120)
+    used = answer in (True, "same")
+    assert bool(registered) is used and ("dock_urgency" in engine.direct) is not used and engine.state.step is None
+    assert any(e["kind"] == "differs" for e in engine.state.events) is (answer != "same")
+    if answer is False:
+        assert out[0][0] is False and out[0][1]["outcome"] == "DECLINED"
 
 
 def test_an_organ_that_can_do_the_task_is_used_and_nothing_is_proposed(tmp_path, monkeypatch):

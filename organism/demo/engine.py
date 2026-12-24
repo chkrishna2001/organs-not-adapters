@@ -348,7 +348,7 @@ class Engine:
         first, refusals, inputs = handed
         st.set_status("the core is working out what a build would take")
         session_text, minutes_left = intake.session_facts()
-        facts = f"{session.machine_facts(self.core)}\n{session_text}"
+        facts = f"{session.machine_facts(self.core)}\n{session_text}\n{intake.builder_facts()}"
         plan = intake.propose_plan(self.core, description, first, len(refusals), len(inputs), facts)
         st.check_stop()
         warning = ""
@@ -356,7 +356,9 @@ class Engine:
             warning = (f"It asks for {plan['minutes']:.0f} minutes and this session has about {minutes_left:.0f} left: the session "
                        "would end first.")
         plan_id = uuid.uuid4().hex[:8]
+        # the person is shown the size that will really be made, and the core's own number beside it when they differ
         shown = {k: plan[k] for k in ("size", "rows", "source", "minutes", "needs")}
+        shown.update(size=intake.built_size(plan["size"]), asked_size=plan["size"])
         event = st.emit("plan", f"The core proposes an organ for {title}. Build it?", "", plan_id=plan_id, plan=shown,
                         facts=facts, warning=warning, reply=plan["reply"], open=True, answer="")
         with st.lock:
@@ -430,12 +432,46 @@ class Engine:
         (self.out / f"build_{name}_{seed}.json").write_text(json.dumps(summary, default=str), encoding="utf-8")
         if final.outcome != "PASSED":
             return False, summary
+        if not self._as_approved(name, plan, used):
+            summary.update(outcome="DECLINED", reason="it passed the gate, but you did not accept that it differs from the proposal")
+            (self.out / f"build_{name}_{seed}.json").write_text(json.dumps(summary, default=str), encoding="utf-8")
+            return False, summary
         self.direct.pop(name, None)     # built on the person's word: from here the organ serves this task, not the core
         self._register(run, name, description, started, n)
-        st.emit("system", "Proposed and used", f"Size {plan['size']:,} proposed, {used['size']:,} built; rows {plan['rows']:,} "
+        st.emit("system", "Proposed and used", f"Size {intake.built_size(plan['size']):,} proposed, {used['size']:,} built; rows {plan['rows']:,} "
                 f"proposed, {used['rows']:,} in the last training; {plan['minutes']:.0f} minutes estimated, {used['minutes']} taken "
                 "by this attempt.")
         return True, summary
+
+    def _as_approved(self, name: str, plan: dict, used: dict) -> bool:
+        """True when the finished organ is what the person said yes to, or they accept it as it is. The core chooses size and
+        rows again while it builds and nothing holds it to its proposal, so a difference goes back to the person before the
+        organ is used. No time limit: Stop ends the wait and nothing is registered."""
+        st = self.state
+        size = intake.built_size(plan["size"])
+        lines = []
+        if used["size"] != size:
+            lines.append(f"Size: you approved {size:,} parameters; the organ has {used['size']:,}.")
+        if used["rows"] != plan["rows"]:
+            read = f"its last training run read {used['rows']:,}" if used["rows"] else "no train.py run reported how many it read"
+            lines.append(f"Training rows: you approved {plan['rows']:,}; {read}.")
+        if not lines:
+            return True
+        event = st.emit("differs", "It passed the gate, but it is not what you approved. Use it?", "\n".join(lines))
+        said: list = []
+        self._wait_for("differs", {"name": name}, event, said=said)
+        st.set_status("waiting for you", "the finished organ differs from the proposal")
+        asked = time.time()
+        try:
+            return person.wait_for(lambda: said[0] if said else None, st.check_stop)
+        finally:
+            self._waited += time.time() - asked
+            self._close_step("You said use it." if said and said[0] else
+                             "You said no. Nothing is registered." if said else "Stopped. Nothing is registered.")
+
+    def keep(self, step_id: str, yes: bool) -> None:
+        """The person's word on a finished organ that differs from what they approved. The waiting build carries it out."""
+        self._waiting_for("differs", step_id)["said"].append(bool(yes))
 
     def _register(self, run: TaskRun, name: str, description: str, started: float, build_attempt: int) -> None:
         st = self.state
